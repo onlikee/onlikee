@@ -159,6 +159,7 @@ async function submit() {
 
 .submit-actions {
   display: flex;
+  gap: 8px;
   justify-content: flex-end;
   margin-top: 1.5rem;
 }

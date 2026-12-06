@@ -1,6 +1,7 @@
 package com.onlikee.module.application.converter;
 
 import com.onlikee.module.application.util.ApplicationUrlUtils;
+import com.onlikee.module.application.model.vo.ApplicationConnectVerifyVO;
 import com.onlikee.module.application.model.vo.ApplicationCreateCollectVO;
 import com.onlikee.module.application.model.vo.ApplicationCreateConnectVO;
 import com.onlikee.module.application.model.vo.ApplicationCreateNewVO;
@@ -17,6 +18,12 @@ public final class ToVO {
         ApplicationCreateNewVO applicationCreateNewVO = new ApplicationCreateNewVO();
         applicationCreateNewVO.setAppUrl(ApplicationUrlUtils.buildAppUrl(application.getAppSubDomain()));
         return applicationCreateNewVO;
+    }
+
+    public static ApplicationConnectVerifyVO toApplicationConnectVerifyVO(long expiresAt) {
+        ApplicationConnectVerifyVO applicationConnectVerifyVO = new ApplicationConnectVerifyVO();
+        applicationConnectVerifyVO.setExpiresAt(expiresAt);
+        return applicationConnectVerifyVO;
     }
 
     public static ApplicationCreateConnectVO toApplicationCreateConnectVO(ApplicationConnectEntity application) {

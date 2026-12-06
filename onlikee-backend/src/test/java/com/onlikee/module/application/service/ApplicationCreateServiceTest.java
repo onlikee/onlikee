@@ -62,6 +62,9 @@ class ApplicationCreateServiceTest {
     @Mock
     private ApplicationSitePublishService applicationSitePublishService;
 
+    @Mock
+    private ApplicationConnectVerificationService verificationService;
+
     @InjectMocks
     private ApplicationCreateService applicationCreateService;
 
@@ -196,10 +199,21 @@ class ApplicationCreateServiceTest {
     }
 
     @Test
-    // 接入已有网站时应规范化 URL 后落库，不发布 Light OSS 站点。
-    void applicationCreateConnectShouldNormalizeUrlWithoutLightOss() {
+    void missingVerificationStopsBeforeDatabaseAccess() {
+        var request = connectRequest();
+        var user = user();
+        when(verificationService.consume(user.getUuid(), request.getAppUrl()))
+                .thenThrow(new BizException(ErrorCode.SITE_VERIFICATION_REQUIRED));
+        assertThrows(BizException.class, () -> applicationCreateService.applicationCreateConnect(user, request));
+        verifyNoInteractions(applicationCreateMapper);
+    }
+
+    @Test
+    // 接入已有网站时，将归属验证返回的网址写入数据库，无需发布 Light OSS 站点。
+    void applicationCreateConnectShouldStoreVerifiedUrlWithoutLightOss() {
         UserEntity user = user();
         ApplicationCreateConnectDTO request = connectRequest();
+        when(verificationService.consume(user.getUuid(), request.getAppUrl())).thenReturn("https://www.demo.com");
         when(applicationCreateMapper.countConnectByAppUrl("https://www.demo.com")).thenReturn(0);
         when(applicationCreateMapper.insertApplicationConnect(any(ApplicationConnectEntity.class))).thenReturn(1);
 
@@ -218,6 +232,7 @@ class ApplicationCreateServiceTest {
     void applicationCreateConnectShouldThrowWhenAppUrlAlreadyExists() {
         UserEntity user = user();
         ApplicationCreateConnectDTO request = connectRequest();
+        when(verificationService.consume(user.getUuid(), request.getAppUrl())).thenReturn("https://www.demo.com");
         when(applicationCreateMapper.countConnectByAppUrl("https://www.demo.com")).thenReturn(1);
 
         BizException exception = assertThrows(
@@ -234,6 +249,7 @@ class ApplicationCreateServiceTest {
     void applicationCreateConnectShouldThrowWhenInsertThrowsDuplicateKeyException() {
         UserEntity user = user();
         ApplicationCreateConnectDTO request = connectRequest();
+        when(verificationService.consume(user.getUuid(), request.getAppUrl())).thenReturn("https://www.demo.com");
         when(applicationCreateMapper.countConnectByAppUrl("https://www.demo.com")).thenReturn(0);
         when(applicationCreateMapper.insertApplicationConnect(any(ApplicationConnectEntity.class)))
                 .thenThrow(new DuplicateKeyException("duplicate"));
@@ -251,6 +267,7 @@ class ApplicationCreateServiceTest {
     void applicationCreateConnectShouldThrowWhenInsertReturnsUnexpectedRows() {
         UserEntity user = user();
         ApplicationCreateConnectDTO request = connectRequest();
+        when(verificationService.consume(user.getUuid(), request.getAppUrl())).thenReturn("https://www.demo.com");
         when(applicationCreateMapper.countConnectByAppUrl("https://www.demo.com")).thenReturn(0);
         when(applicationCreateMapper.insertApplicationConnect(any(ApplicationConnectEntity.class))).thenReturn(0);
 

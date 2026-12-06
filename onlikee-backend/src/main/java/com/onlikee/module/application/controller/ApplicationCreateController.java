@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.onlikee.module.application.model.dto.ApplicationConnectVerifyDTO;
+import com.onlikee.module.application.model.vo.ApplicationConnectVerifyVO;
 import com.onlikee.module.application.model.dto.ApplicationCreateCollectDTO;
 import com.onlikee.module.application.model.dto.ApplicationCreateConnectDTO;
 import com.onlikee.module.application.model.dto.ApplicationCreateNewDTO;
@@ -40,6 +42,15 @@ public class ApplicationCreateController {
         UserEntity user = sessionAuthService.getCurrentUser(token);
         ApplicationCreateNewVO applicationCreateNewVO = applicationCreateService.applicationCreateNew(user, applicationCreateNewDTO);
         return ApiResponse.success("应用创建成功！", applicationCreateNewVO);
+    }
+
+    @PostMapping("/connect/verify")
+    public ApiResponse<ApplicationConnectVerifyVO> applicationCreateConnectVerify(
+            @CookieValue(value = "auth_token", required = false) String token,
+            @Valid @RequestBody ApplicationConnectVerifyDTO applicationConnectVerifyDTO) {
+        UserEntity user = sessionAuthService.getCurrentUser(token);
+        ApplicationConnectVerifyVO applicationConnectVerifyVO = applicationCreateService.applicationCreateConnectVerify(user, applicationConnectVerifyDTO);
+        return ApiResponse.success("验证成功", applicationConnectVerifyVO);
     }
 
     @PostMapping("/connect")

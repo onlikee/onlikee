@@ -5,7 +5,7 @@
     </div>
     <div class="page-header">
       <div class="page-title">已有自己的网站？</div>
-      <span class="page-description"> 提交站点链接与基本信息，直接发布。 </span>
+      <span class="page-description"> 填写网站信息并验证归属后发布。 </span>
     </div>
 
     <Timeline clip-sidebar>
@@ -28,6 +28,21 @@
           />
         </Timeline.Body>
       </Timeline.Item>
+      <Timeline.Item>
+        <Timeline.Badge>2</Timeline.Badge>
+        <Timeline.Body>
+          <div class="creatForm-heading">验证</div>
+          <SecondStep
+            :status="verificationStatus"
+            :app-url="appUrl"
+            :verified-app-url="verifiedAppUrl"
+            :verification-expires-at="verificationExpiresAt"
+            :nickname="nickname"
+            :disabled="!appUrl.trim() || !nickname || isSubmitting"
+            @verify="verifyWebsite"
+          />
+        </Timeline.Body>
+      </Timeline.Item>
     </Timeline>
     <div class="submit-actions">
       <Button
@@ -44,11 +59,18 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useUserStore } from '@/stores/user'
+import SecondStep, {
+  type VerificationStatus,
+} from '@/modules/application/components/connectForm/SecondStep.vue'
 import { useRouter } from 'vue-router'
 import { Container } from '@/components/primer-vue/Container'
 import { Button } from '@/components/primer-vue/Button'
 import { Timeline } from '@/components/primer-vue/Timeline'
-import { applicationCreateConnect } from '@/modules/application/api/create-connect'
+import {
+  applicationCreateConnect,
+  verifyConnectApplication,
+} from '@/modules/application/api/create-connect'
 import FirstStep from '@/modules/application/components/connectForm/FirstStep.vue'
 import { useConnectApplicationForm } from '@/modules/application/components/connectForm/useConnectApplicationForm'
 import RocketIcon from '@onlikee/octicons-vue/icons/rocket'
@@ -72,6 +94,26 @@ const {
 } = useConnectApplicationForm()
 
 const isSubmitting = ref(false)
+
+const nickname = useUserStore().userInfo?.nickname ?? ''
+const verificationStatus = ref<VerificationStatus>('idle')
+const verifiedAppUrl = ref('')
+const verificationExpiresAt = ref('')
+
+async function verifyWebsite() {
+  const requestedUrl = appUrl.value
+  verificationStatus.value = 'checking'
+  const result = await verifyConnectApplication({ appUrl: requestedUrl }).catch(() => null)
+  if (!result) {
+    verificationStatus.value = 'failed'
+    return
+  }
+  verifiedAppUrl.value = requestedUrl
+  verificationExpiresAt.value = new Date(result.expiresAt).toLocaleString('zh-CN', {
+    hour12: false,
+  })
+  verificationStatus.value = 'success'
+}
 
 async function submit() {
   if (isSubmitting.value) {
@@ -158,6 +200,7 @@ async function submit() {
 
 .submit-actions {
   display: flex;
+  gap: 8px;
   justify-content: flex-end;
   margin-top: 1.5rem;
 }

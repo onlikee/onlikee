@@ -34,6 +34,8 @@ import com.onlikee.module.application.model.vo.ApplicationCreateNewVO;
 import com.onlikee.module.user.model.entity.UserEntity;
 import com.onlikee.module.auth.service.SessionAuthService;
 import com.onlikee.module.application.service.ApplicationCreateService;
+import com.onlikee.module.application.model.dto.ApplicationConnectVerifyDTO;
+import com.onlikee.module.application.model.vo.ApplicationConnectVerifyVO;
 
 import jakarta.servlet.http.Cookie;
 
@@ -52,6 +54,26 @@ class ApplicationCreateControllerTest {
 
     @MockitoBean
     private CacheManager cacheManager;
+
+    @Test
+    void verificationReturnsExpiryForAuthenticatedUser() throws Exception {
+        UserEntity user = new UserEntity();
+        when(sessionAuthService.getCurrentUser("token")).thenReturn(user);
+        ApplicationConnectVerifyVO result = new ApplicationConnectVerifyVO();
+        result.setExpiresAt(123456789L);
+        when(applicationCreateService.applicationCreateConnectVerify(eq(user), any(ApplicationConnectVerifyDTO.class)))
+                .thenReturn(result);
+
+        mockMvc.perform(post("/application/create/connect/verify")
+                        .cookie(new Cookie("auth_token", "token"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"appUrl":"https://example.com/app"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("OK"))
+                .andExpect(jsonPath("$.data.expiresAt").value(123456789L));
+    }
 
     @Test
     // multipart 参数完整时应成功创建应用并返回 URL。

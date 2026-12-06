@@ -74,6 +74,14 @@ public class UrlUtils {
 	}
 
     /**
+     * 判断 URL 是否显式带有 HTTP(S) 前缀，格式校验由 isUrl 负责。
+     */
+    public static boolean hasHttpScheme(String url) {
+        return url.regionMatches(true, 0, "http://", 0, "http://".length())
+                || url.regionMatches(true, 0, "https://", 0, "https://".length());
+    }
+
+    /**
      * 智能补全 URL 协议。
      *
      * 调用方已保证 url 能通过 isUrl(url)，因此这里专注处理协议补全：
@@ -83,8 +91,7 @@ public class UrlUtils {
      */
     public static String smartCompleteUrl(String url) {
         // 已显式带协议时直接返回，避免改变调用方传入的大小写、路径、查询参数或锚点。
-        if (url.regionMatches(true, 0, "http://", 0, "http://".length())
-                || url.regionMatches(true, 0, "https://", 0, "https://".length())) {
+        if (hasHttpScheme(url)) {
             return url;
         }
 

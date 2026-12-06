@@ -9,9 +9,11 @@ import com.onlikee.module.application.converter.ToEntity;
 import com.onlikee.common.exception.BizException;
 import com.onlikee.common.exception.ErrorCode;
 import com.onlikee.module.application.mapper.ApplicationCreateMapper;
+import com.onlikee.module.application.model.dto.ApplicationConnectVerifyDTO;
 import com.onlikee.module.application.model.dto.ApplicationCreateCollectDTO;
 import com.onlikee.module.application.model.dto.ApplicationCreateConnectDTO;
 import com.onlikee.module.application.model.dto.ApplicationCreateNewDTO;
+import com.onlikee.module.application.model.vo.ApplicationConnectVerifyVO;
 import com.onlikee.module.application.model.vo.ApplicationCreateCollectVO;
 import com.onlikee.module.application.model.vo.ApplicationCreateConnectVO;
 import com.onlikee.module.application.model.vo.ApplicationCreateNewVO;
@@ -30,6 +32,9 @@ public class ApplicationCreateService {
 
     @Autowired
     private ApplicationSitePublishService applicationSitePublishService;
+
+    @Autowired
+    private ApplicationConnectVerificationService verificationService;
 
     public ApplicationCreateNewVO applicationCreateNew(UserEntity user, ApplicationCreateNewDTO applicationCreateNewDTO) {
         String appSubDomain = applicationCreateNewDTO.getAppSubDomain();
@@ -62,8 +67,14 @@ public class ApplicationCreateService {
         return ToVO.toApplicationCreateNewVO(application);
     }
 
+    // 关联应用前先验证网站归属，创建时再消费验证结果。
+    public ApplicationConnectVerifyVO applicationCreateConnectVerify(UserEntity user, ApplicationConnectVerifyDTO applicationConnectVerifyDTO) {
+        long expiresAt = verificationService.verify(user, applicationConnectVerifyDTO);
+        return ToVO.toApplicationConnectVerifyVO(expiresAt);
+    }
+
     public ApplicationCreateConnectVO applicationCreateConnect(UserEntity user, ApplicationCreateConnectDTO applicationCreateConnectDTO) {
-        String appUrl = UrlUtils.normalizeUrl(UrlUtils.smartCompleteUrl(applicationCreateConnectDTO.getAppUrl()));
+        String appUrl = verificationService.consume(user.getUuid(), applicationCreateConnectDTO.getAppUrl());
         ApplicationConnectEntity application = ToEntity.toApplicationConnectEntity(user, applicationCreateConnectDTO, appUrl);
         if (applicationCreateMapper.countConnectByAppUrl(appUrl) > 0) {
             throw new BizException(ErrorCode.APP_URL_ALREADY_EXISTS);
