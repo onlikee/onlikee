@@ -1,4 +1,4 @@
-package com.onlikee.module.application.service.impl;
+package com.onlikee.module.application.service;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -32,19 +32,18 @@ import com.onlikee.lightoss.exception.LightOssApiException;
 import com.onlikee.lightoss.exception.LightOssException;
 import com.onlikee.lightoss.exception.LightOssValidationException;
 import com.onlikee.lightoss.transfer.UploadSource;
-import com.onlikee.module.application.service.ApplicationSitePublishService;
 
 @Service
 // 负责应用站点的 Light OSS 发布适配：保留应用包规则和补偿语义，HTTP 细节交给 SDK。
-public class ApplicationSitePublishServiceImpl implements ApplicationSitePublishService {
-    private static final Logger log = LoggerFactory.getLogger(ApplicationSitePublishServiceImpl.class);
+public class LightOssApplicationSitePublishService implements ApplicationSitePublishService {
+    private static final Logger log = LoggerFactory.getLogger(LightOssApplicationSitePublishService.class);
 
     private static final String INDEX_DOCUMENT = "index.html";
 
     private final LightOssClient lightOssClient;
 
     @Autowired
-    public ApplicationSitePublishServiceImpl(LightOssClient lightOssClient) {
+    public LightOssApplicationSitePublishService(LightOssClient lightOssClient) {
         this.lightOssClient = lightOssClient;
     }
 

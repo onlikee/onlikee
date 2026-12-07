@@ -1,4 +1,4 @@
-package com.onlikee.module.application.service.impl;
+package com.onlikee.module.application.service;
 
 import org.springframework.test.util.ReflectionTestUtils;
 import org.junit.jupiter.api.AfterEach;
@@ -42,7 +42,7 @@ import com.onlikee.lightoss.exception.LightOssTransportException;
 import com.onlikee.module.application.service.ApplicationSitePublishService.PublishedSite;
 
 @ExtendWith(MockitoExtension.class)
-class ApplicationSitePublishServiceImplTest {
+class LightOssApplicationSitePublishServiceTest {
 
     private Object previousAppDomainSuffix;
 
@@ -75,11 +75,11 @@ class ApplicationSitePublishServiceImplTest {
     @Mock
     private ObjectClient objectClient;
 
-    private ApplicationSitePublishServiceImpl publishService;
+    private LightOssApplicationSitePublishService publishService;
 
     @BeforeEach
     void setUp() {
-        publishService = new ApplicationSitePublishServiceImpl(lightOssClient);
+        publishService = new LightOssApplicationSitePublishService(lightOssClient);
     }
 
     @Test

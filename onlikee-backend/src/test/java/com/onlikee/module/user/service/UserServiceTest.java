@@ -1,4 +1,4 @@
-package com.onlikee.module.user.service.impl;
+package com.onlikee.module.user.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -20,13 +20,13 @@ import com.onlikee.module.user.mapper.UserMapper;
 import com.onlikee.module.user.model.entity.UserEntity;
 
 @ExtendWith(MockitoExtension.class)
-class UserServiceImplTest {
+class UserServiceTest {
 
     @Mock
     private UserMapper userMapper;
 
     @InjectMocks
-    private UserServiceImpl userService;
+    private UserService userService;
 
     @Test
     // 根据 uuid 查询成功时应直接返回 mapper 结果。
