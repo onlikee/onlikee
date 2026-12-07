@@ -26,14 +26,14 @@ public class UserController {
     private AuthCookieService authCookieService;
 
     @GetMapping("/me")
-    public ApiResponse<UserInfoVO> me(@CookieValue(value = "auth_token", required = false) String token) {
+    public ApiResponse<UserInfoVO> me(@CookieValue("auth_token") String token) {
         UserEntity user = sessionAuthService.getCurrentUser(token);
         return ApiResponse.success(ToVO.toUserInfoVO(user));
     }
 
     @PostMapping("/logout")
     public ApiResponse<Void> logout(
-            @CookieValue(value = "auth_token", required = false) String token,
+            @CookieValue("auth_token") String token,
             HttpServletResponse response) {
         sessionAuthService.logout(token);
         authCookieService.clearToken(response);
@@ -42,7 +42,7 @@ public class UserController {
 
     @PostMapping("/logout-all")
     public ApiResponse<Void> logoutAll(
-            @CookieValue(value = "auth_token", required = false) String token,
+            @CookieValue("auth_token") String token,
             HttpServletResponse response) {
         sessionAuthService.logoutAll(token);
         authCookieService.clearToken(response);

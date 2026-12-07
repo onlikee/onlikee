@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -107,6 +108,23 @@ class ApplicationCreateControllerTest {
         assertEquals("dist.zip", capturedDTO.getAppFile().getOriginalFilename());
         assertEquals("Demo", capturedDTO.getAppName());
         assertEquals("demo", capturedDTO.getAppSubDomain());
+    }
+
+    @Test
+    void applicationCreateNewShouldRejectMissingAuthCookieBeforeCallingServices() throws Exception {
+        mockMvc.perform(multipart("/application/create/new")
+                        .file(new MockMultipartFile(
+                                "appFile", "dist.zip", "application/zip", "zip-content".getBytes()))
+                        .param("framework", "html")
+                        .param("appName", "Demo")
+                        .param("appSubDomain", "demo")
+                        .param("visibility", "public")
+                        .param("appDescription", "description"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("NOT_LOGIN"))
+                .andExpect(jsonPath("$.message").value("未登录或登录已过期"));
+
+        verifyNoInteractions(sessionAuthService, applicationCreateService);
     }
 
     @Test

@@ -121,7 +121,7 @@ onlikee-backend/
 - 使用 `@RestController` + 类级 `@RequestMapping` 组织路由。
 - 成功响应统一返回 `ApiResponse<T>`，优先使用 `ApiResponse.success(...)`。
 - 不要在 controller 中直接拼失败响应；业务失败统一抛 `BizException`，交给全局异常处理器。
-- 需要登录态的接口，沿用 `@CookieValue(value = "auth_token", required = false)` 读取 token，再通过 `SessionAuthService` 获取当前用户。
+- 需要登录态的接口使用 `@CookieValue("auth_token")` 读取必填 Cookie，由 `SessionAuthService` 校验令牌。缺少登录 Cookie 时由全局异常处理器返回 `NOT_LOGIN`。OAuth 等入口的可选旧会话 Cookie 使用 `required = false`。
 - multipart/form-data 接口沿用 `@PostMapping(..., consumes = MediaType.MULTIPART_FORM_DATA_VALUE)`、`@ModelAttribute`、`@Valid` 这一套绑定方式。
 - controller 不直接操作数据库，不直接写 JWT，不直接手拼 `Set-Cookie`。
 

@@ -37,7 +37,7 @@ public class ApplicationCreateController {
     //非 multipart/form-data 的请求会在映射阶段就被挡住，通常返回 415 Unsupported Media Type
     @PostMapping(value = "/new", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<ApplicationCreateNewVO> applicationCreateNew(
-            @CookieValue(value = "auth_token", required = false) String token,
+            @CookieValue("auth_token") String token,
             @Valid @ModelAttribute ApplicationCreateNewDTO applicationCreateNewDTO) {
         UserEntity user = sessionAuthService.getCurrentUser(token);
         ApplicationCreateNewVO applicationCreateNewVO = applicationCreateService.applicationCreateNew(user, applicationCreateNewDTO);
@@ -46,7 +46,7 @@ public class ApplicationCreateController {
 
     @PostMapping("/connect/verify")
     public ApiResponse<ApplicationConnectVerifyVO> applicationCreateConnectVerify(
-            @CookieValue(value = "auth_token", required = false) String token,
+            @CookieValue("auth_token") String token,
             @Valid @RequestBody ApplicationConnectVerifyDTO applicationConnectVerifyDTO) {
         UserEntity user = sessionAuthService.getCurrentUser(token);
         ApplicationConnectVerifyVO applicationConnectVerifyVO = applicationCreateService.applicationCreateConnectVerify(user, applicationConnectVerifyDTO);
@@ -55,7 +55,7 @@ public class ApplicationCreateController {
 
     @PostMapping("/connect")
     public ApiResponse<ApplicationCreateConnectVO> applicationCreateConnect(
-            @CookieValue(value = "auth_token", required = false) String token,
+            @CookieValue("auth_token") String token,
             @Valid @RequestBody ApplicationCreateConnectDTO applicationCreateConnectDTO) {
         UserEntity user = sessionAuthService.getCurrentUser(token);
         ApplicationCreateConnectVO applicationCreateConnectVO = applicationCreateService.applicationCreateConnect(user, applicationCreateConnectDTO);
@@ -64,7 +64,7 @@ public class ApplicationCreateController {
 
     @PostMapping("/collect")
     public ApiResponse<ApplicationCreateCollectVO> applicationCreateCollect(
-            @CookieValue(value = "auth_token", required = false) String token,
+            @CookieValue("auth_token") String token,
             @Valid @RequestBody ApplicationCreateCollectDTO applicationCreateCollectDTO) {
         UserEntity user = sessionAuthService.getCurrentUser(token);
         ApplicationCreateCollectVO applicationCreateCollectVO = applicationCreateService.applicationCreateCollect(user, applicationCreateCollectDTO);

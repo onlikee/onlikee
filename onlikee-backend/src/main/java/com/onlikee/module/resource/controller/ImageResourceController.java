@@ -27,7 +27,7 @@ public class ImageResourceController {
     // 仅申请当前登录用户的上传凭证，文件内容由浏览器直接传给 OSS。
     @PostMapping("/avatars/upload-tickets")
     public ApiResponse<ResourceUploadTicketVO> createAvatarUploadTicket(
-            @CookieValue(value = "auth_token", required = false) String token,
+            @CookieValue("auth_token") String token,
             @Valid @RequestBody AvatarUploadTicketDTO request) {
         UserEntity user = sessionAuthService.getCurrentUser(token);
         return ApiResponse.success(imageResourceService.createAvatarUploadTicket(user, request));

@@ -79,7 +79,6 @@ class ImageResourceControllerTest {
 
     @Test
     void shouldPreserveNotLoginContractForMissingAndExpiredCookie() throws Exception {
-        when(sessionAuthService.getCurrentUser(null)).thenThrow(new BizException(ErrorCode.NOT_LOGIN));
         when(sessionAuthService.getCurrentUser("expired")).thenThrow(new BizException(ErrorCode.NOT_LOGIN));
         for (String token : new String[] {null, "expired"}) {
             var request = post(ROUTE).contentType(MediaType.APPLICATION_JSON).content(BODY);
@@ -96,7 +95,8 @@ class ImageResourceControllerTest {
     @ValueSource(strings = {"{}", "{\"originalFilename\":\"a.gif\",\"sizeBytes\":1}",
             "{\"originalFilename\":\"a.png\",\"sizeBytes\":1048577}"})
     void shouldRejectInvalidRequestBeforeCallingServices(String body) throws Exception {
-        mockMvc.perform(post(ROUTE).contentType(MediaType.APPLICATION_JSON).content(body))
+        mockMvc.perform(post(ROUTE).cookie(new Cookie("auth_token", "token"))
+                .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         verifyNoInteractions(sessionAuthService, imageResourceService);

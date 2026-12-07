@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestCookieException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
@@ -23,6 +24,15 @@ public class GlobalExceptionHandler {
         log.warn("Business exception: {}", ex.getMessage());
         return ResponseEntity.status(ex.getStatus())
                 .body(ApiResponse.fail(ex.getCode(), ex.getMessage()));
+    }
+
+    // Cookie 绑定失败发生在进入控制器之前，缺少登录 Cookie 时沿用未登录响应。
+    @ExceptionHandler(MissingRequestCookieException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMissingRequestCookieException(MissingRequestCookieException ex) {
+        if ("auth_token".equals(ex.getCookieName())) {
+            return handleBizException(new BizException(ErrorCode.NOT_LOGIN));
+        }
+        return handleException(ex);
     }
 
     // 处理 @Valid 校验失败，返回 DTO 注解中的首个校验消息。

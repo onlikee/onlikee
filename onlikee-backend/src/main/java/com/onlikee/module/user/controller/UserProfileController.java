@@ -51,7 +51,7 @@ public class UserProfileController {
     @PostMapping("/me/markdown")
     // Markdown 资料页只允许当前登录用户覆盖自己的内容。
     public ApiResponse<Void> saveMarkdown(
-            @CookieValue(value = "auth_token", required = false) String token,
+            @CookieValue("auth_token") String token,
             @Valid @RequestBody UserProfileMarkdownDTO request) {
         UserEntity user = sessionAuthService.getCurrentUser(token);
         userProfileService.saveCurrentUserMarkdown(user, request);
@@ -61,7 +61,7 @@ public class UserProfileController {
     @PostMapping("/me/profile")
     // 基础资料只允许当前登录用户更新自己的公开资料字段。
     public ApiResponse<UserInfoVO> saveProfile(
-            @CookieValue(value = "auth_token", required = false) String token,
+            @CookieValue("auth_token") String token,
             @RequestBody UserProfileDTO request) {
         UserEntity user = sessionAuthService.getCurrentUser(token);
         UserEntity updatedUser = userProfileService.saveCurrentUserProfile(user, request);
@@ -71,7 +71,7 @@ public class UserProfileController {
     @PostMapping("/me/avatar")
     // 头像地址由当前登录用户确认，实际资源归属与存在性在业务层校验。
     public ApiResponse<UserInfoVO> saveAvatar(
-            @CookieValue(value = "auth_token", required = false) String token,
+            @CookieValue("auth_token") String token,
             @Valid @RequestBody UserAvatarDTO request) {
         UserEntity user = sessionAuthService.getCurrentUser(token);
         UserEntity updatedUser = userProfileService.saveCurrentUserAvatar(user, request);
