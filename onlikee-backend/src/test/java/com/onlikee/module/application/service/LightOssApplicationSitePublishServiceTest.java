@@ -128,6 +128,64 @@ class LightOssApplicationSitePublishServiceTest {
     }
 
     @Test
+    void publishShouldKeepBothLogoFilesRegardlessOfZipOrder() throws Exception {
+        usePublishClients();
+        when(siteClient.publish(any())).thenAnswer(call -> {
+            SiteClient.PublishRequest request = call.getArgument(0);
+            assertEquals(List.of("dist/assets/logo.svg", "dist/assets/logo.svg ", "dist/index.html"),
+                    relativePaths(request.items()));
+            for (var item : request.items()) {
+                assertEquals(item.relativePath().substring(item.relativePath().lastIndexOf('/') + 1),
+                        item.source().filename());
+                try (var content = item.source().openStream()) {
+                    String expected = switch (item.relativePath()) {
+                        case "dist/assets/logo.svg" -> "plain";
+                        case "dist/assets/logo.svg " -> "trailing";
+                        case "dist/index.html" -> "home";
+                        default -> throw new AssertionError(item.relativePath());
+                    };
+                    assertEquals(expected, new String(content.readAllBytes(), StandardCharsets.UTF_8));
+                }
+            }
+            return response(new SiteClient.PublishResult(3, site("demo/dist/", "index.html")));
+        });
+
+        var plainFirst = new LinkedHashMap<String, String>();
+        plainFirst.put("index.html", "home");
+        plainFirst.put("assets/logo.svg", "plain");
+        plainFirst.put("assets/logo.svg ", "trailing");
+        var spacedFirst = new LinkedHashMap<String, String>();
+        spacedFirst.put("index.html", "home");
+        spacedFirst.put("assets/logo.svg ", "trailing");
+        spacedFirst.put("assets/logo.svg", "plain");
+
+        publishService.publish("user-1", "demo", zipFile(plainFirst));
+        publishService.publish("user-1", "demo", zipFile(spacedFirst));
+    }
+
+    @Test
+    void publishShouldRejectConflictingZipPaths() throws Exception {
+        when(lightOssClient.buckets()).thenReturn(bucketClient);
+        var conflicts = List.of(
+                List.of("assets/logo.svg", "assets\\logo.svg"),
+                List.of("assets", "assets/logo.svg"),
+                List.of("assets/logo.svg", "assets"));
+
+        for (var paths : conflicts) {
+            var entries = new LinkedHashMap<String, String>();
+            entries.put("index.html", "home");
+            entries.put(paths.get(0), "first");
+            entries.put(paths.get(1), "second");
+
+            BizException exception = assertThrows(BizException.class,
+                    () -> publishService.publish("user-1", "demo", zipFile(entries)));
+            assertEquals(ErrorCode.APPLICATION_PACKAGE_INVALID.getCode(), exception.getCode());
+            assertEquals("应用包包含重复路径", exception.getMessage());
+        }
+        verifyNoInteractions(siteClient);
+    }
+
+    @Test
     // 外层只有一个构建目录时应保留原始目录层级。
     void publishShouldPreserveSingleTopLevelZipFolder() throws Exception {
         usePublishClients();
@@ -163,6 +221,13 @@ class LightOssApplicationSitePublishServiceTest {
                 BizException.class,
                 () -> publishService.publish("user-1", "demo", zipFile(Map.of())));
         assertEquals(ErrorCode.APPLICATION_PACKAGE_INVALID.getCode(), emptyZip.getCode());
+        assertEquals("应用包不能为空", emptyZip.getMessage());
+
+        BizException invalidStructure = assertThrows(
+                BizException.class,
+                () -> publishService.publish("user-1", "demo", zipFile(Map.of("app.js", "app"))));
+        assertEquals(ErrorCode.APPLICATION_PACKAGE_INVALID.getCode(), invalidStructure.getCode());
+        assertEquals("应用包结构无效", invalidStructure.getMessage());
 
         BizException missingIndex = assertThrows(
                 BizException.class,
@@ -171,6 +236,7 @@ class LightOssApplicationSitePublishServiceTest {
                         "demo",
                         zipFile(Map.of("assets/app.js", "app"))));
         assertEquals(ErrorCode.APPLICATION_PACKAGE_INVALID.getCode(), missingIndex.getCode());
+        assertEquals("应用包缺少 index.html", missingIndex.getMessage());
         verifyNoInteractions(siteClient);
     }
 
@@ -187,6 +253,7 @@ class LightOssApplicationSitePublishServiceTest {
                 () -> publishService.publish("user-1", "demo", zipFile(entries)));
 
         assertEquals(ErrorCode.APPLICATION_PACKAGE_INVALID.getCode(), exception.getCode());
+        assertEquals("应用包包含非法路径", exception.getMessage());
         verifyNoInteractions(siteClient);
     }
 

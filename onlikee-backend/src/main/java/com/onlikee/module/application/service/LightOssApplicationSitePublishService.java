@@ -2,13 +2,17 @@ package com.onlikee.module.application.service;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -39,6 +43,8 @@ public class LightOssApplicationSitePublishService implements ApplicationSitePub
     private static final Logger log = LoggerFactory.getLogger(LightOssApplicationSitePublishService.class);
 
     private static final String INDEX_DOCUMENT = "index.html";
+
+    private static final Pattern SAFE_EXTENSION = Pattern.compile("(\\.[a-zA-Z0-9]{1,32}) *$");
 
     private final LightOssClient lightOssClient;
 
@@ -140,135 +146,118 @@ public class LightOssApplicationSitePublishService implements ApplicationSitePub
         }
 
         try {
-            extractZip(appFile.getInputStream(), tempDir);
-            List<Path> regularFiles = listRegularFiles(tempDir);
-            if (regularFiles.isEmpty()) {
+            ExtractedZip archive = extractZip(appFile.getInputStream(), tempDir);
+            var files = archive.files().entrySet().stream()
+                    .filter(file -> !isIgnoredArchivePath(file.getKey()))
+                    .toList();
+            if (files.isEmpty()) {
                 throw new BizException(ErrorCode.APPLICATION_PACKAGE_INVALID, "应用包不能为空");
             }
 
-            if (Files.isRegularFile(tempDir.resolve(INDEX_DOCUMENT))) {
-                // 根目录直出的构建包放入统一 dist/ 顶层目录，满足 Light OSS 发布合同。
-                return buildUploadItems(tempDir, regularFiles, "dist/");
-            }
-
-            List<Path> topLevelEntries = listTopLevelEntries(tempDir);
-            if (topLevelEntries.size() != 1 || !Files.isDirectory(topLevelEntries.get(0))) {
-                throw new BizException(ErrorCode.APPLICATION_PACKAGE_INVALID, "应用包结构无效");
-            }
-
-            Path topLevelDir = topLevelEntries.get(0);
-            if (!Files.isRegularFile(topLevelDir.resolve(INDEX_DOCUMENT))) {
-                throw new BizException(ErrorCode.APPLICATION_PACKAGE_INVALID, "应用包缺少 index.html");
-            }
-            return buildUploadItems(tempDir, regularFiles, "");
-        } catch (BizException exception) {
-            throw exception;
+            String prefix = resolveZipUploadPrefix(archive);
+            return files.stream()
+                    .map(file -> new ObjectClient.UploadItem(prefix + file.getKey(), file.getValue()))
+                    .toList();
         } catch (IOException exception) {
             throw new BizException(ErrorCode.APPLICATION_PACKAGE_INVALID, "应用包无效");
         }
     }
 
-    private void extractZip(InputStream inputStream, Path tempDir) throws IOException {
+    private String resolveZipUploadPrefix(ExtractedZip archive) {
+        if (archive.files().containsKey(INDEX_DOCUMENT)) {
+            // 根目录直出的构建包放入 dist/，满足 Light OSS 发布合同。
+            return "dist/";
+        }
+
+        var topLevelEntries = Stream.concat(archive.files().keySet().stream(), archive.directories().stream())
+                .filter(name -> !name.contains("/") && !isIgnoredArchivePath(name))
+                .toList();
+        if (topLevelEntries.size() != 1 || !archive.directories().contains(topLevelEntries.getFirst())) {
+            throw new BizException(ErrorCode.APPLICATION_PACKAGE_INVALID, "应用包结构无效");
+        }
+
+        if (!archive.files().containsKey(topLevelEntries.getFirst() + "/" + INDEX_DOCUMENT)) {
+            throw new BizException(ErrorCode.APPLICATION_PACKAGE_INVALID, "应用包缺少 index.html");
+        }
+        return "";
+    }
+
+    private ExtractedZip extractZip(InputStream inputStream, Path tempDir) throws IOException {
+        Map<String, UploadSource> files = new TreeMap<>();
+        Set<String> directories = new HashSet<>();
         try (ZipInputStream zipInputStream = new ZipInputStream(inputStream, StandardCharsets.UTF_8)) {
             ZipEntry entry;
             while ((entry = zipInputStream.getNextEntry()) != null) {
                 String entryName = normalizeZipEntryName(entry.getName());
-                if (!StringUtils.hasText(entryName)) {
-                    zipInputStream.closeEntry();
-                    continue;
+                // 记录显式目录及文件的父目录，避免文件和目录占用同一路径。
+                int directoryEnd = entry.isDirectory() ? entryName.length() : entryName.lastIndexOf('/');
+                while (directoryEnd >= 0) {
+                    String directory = entryName.substring(0, directoryEnd);
+                    if (files.containsKey(directory)) {
+                        throw new BizException(ErrorCode.APPLICATION_PACKAGE_INVALID, "应用包包含重复路径");
+                    }
+                    if (!directories.add(directory)) {
+                        break;
+                    }
+                    directoryEnd = entryName.lastIndexOf('/', directoryEnd - 1);
                 }
 
-                Path targetPath = resolveZipEntryPath(tempDir, entryName);
-                if (entry.isDirectory()) {
-                    Files.createDirectories(targetPath);
-                    zipInputStream.closeEntry();
-                    continue;
+                if (!entry.isDirectory()) {
+                    if (files.containsKey(entryName) || directories.contains(entryName)) {
+                        throw new BizException(ErrorCode.APPLICATION_PACKAGE_INVALID, "应用包包含重复路径");
+                    }
+                    files.put(entryName, stageZipFile(zipInputStream, tempDir, entryName, files.size()));
                 }
-
-                Path parent = targetPath.getParent();
-                if (parent != null) {
-                    Files.createDirectories(parent);
-                }
-                Files.copy(zipInputStream, targetPath, StandardCopyOption.REPLACE_EXISTING);
                 zipInputStream.closeEntry();
             }
         }
+        return new ExtractedZip(files, directories);
+    }
+
+    private UploadSource stageZipFile(InputStream input, Path tempDir, String entryName, int index) throws IOException {
+        // 临时文件只借用扩展名探测 MIME，上传仍使用 ZIP 条目的文件名。
+        String filename = entryName.substring(entryName.lastIndexOf('/') + 1);
+        var extension = SAFE_EXTENSION.matcher(filename);
+        String suffix = extension.find() ? extension.group(1) : "";
+        Path file = tempDir.resolve("entry-" + index + suffix);
+        long size = Files.copy(input, file);
+        String contentType = resolveContentType(detectContentType(file));
+        return UploadSource.fromInputStream(filename, contentType, size, () -> {
+            try {
+                return Files.newInputStream(file);
+            } catch (IOException exception) {
+                throw new UncheckedIOException(exception);
+            }
+        });
+    }
+
+    private record ExtractedZip(Map<String, UploadSource> files, Set<String> directories) {
     }
 
     private String normalizeZipEntryName(String entryName) {
-        if (!StringUtils.hasText(entryName)) {
-            return "";
-        }
-
-        String normalized = entryName.replace('\\', '/').trim();
-        if (normalized.startsWith("/") || normalized.startsWith("\\") || normalized.matches("^[A-Za-z]:.*")) {
+        String normalized = entryName.replace('\\', '/');
+        if (normalized.startsWith("/") || normalized.matches("^[A-Za-z]:.*") || normalized.indexOf('\0') >= 0) {
             throw new BizException(ErrorCode.APPLICATION_PACKAGE_INVALID, "应用包包含非法路径");
         }
         normalized = normalized.replaceAll("/+$", "");
-        if (!StringUtils.hasText(normalized)) {
-            return "";
-        }
 
-        for (String segment : normalized.split("/")) {
-            if (!StringUtils.hasText(segment) || ".".equals(segment) || "..".equals(segment)) {
+        for (String segment : normalized.split("/", -1)) {
+            if (segment.isEmpty() || ".".equals(segment) || "..".equals(segment)) {
                 throw new BizException(ErrorCode.APPLICATION_PACKAGE_INVALID, "应用包包含非法路径");
             }
         }
         return normalized;
     }
 
-    private Path resolveZipEntryPath(Path tempDir, String entryName) {
-        Path targetPath = tempDir.resolve(entryName).normalize();
-        if (!targetPath.startsWith(tempDir)) {
-            throw new BizException(ErrorCode.APPLICATION_PACKAGE_INVALID, "应用包包含非法路径");
-        }
-        return targetPath;
-    }
-
-    private List<Path> listRegularFiles(Path rootDir) throws IOException {
-        try (Stream<Path> stream = Files.walk(rootDir)) {
-            return stream.filter(Files::isRegularFile)
-                    .filter(path -> !isIgnoredArchivePath(rootDir, path))
-                    .sorted(Comparator.comparing(path -> rootDir.relativize(path).toString()))
-                    .toList();
-        }
-    }
-
-    private List<Path> listTopLevelEntries(Path rootDir) throws IOException {
-        try (Stream<Path> stream = Files.list(rootDir)) {
-            return stream.filter(path -> !isIgnoredArchivePath(rootDir, path))
-                    .sorted(Comparator.comparing(path -> path.getFileName().toString()))
-                    .toList();
-        }
-    }
-
-    private boolean isIgnoredArchivePath(Path rootDir, Path path) {
-        Path relativePath = rootDir.relativize(path);
-        if (relativePath.getNameCount() == 0) {
-            return false;
-        }
-
-        for (Path segment : relativePath) {
-            if ("__MACOSX".equals(segment.toString())) {
+    private boolean isIgnoredArchivePath(String name) {
+        for (String segment : name.split("/")) {
+            if ("__MACOSX".equals(segment)) {
                 return true;
             }
         }
 
-        String fileName = path.getFileName().toString();
+        String fileName = name.substring(name.lastIndexOf('/') + 1);
         return ".DS_Store".equals(fileName) || fileName.startsWith("._");
-    }
-
-    private List<ObjectClient.UploadItem> buildUploadItems(
-            Path rootDir,
-            List<Path> regularFiles,
-            String prefix) {
-        List<ObjectClient.UploadItem> items = new ArrayList<>(regularFiles.size());
-        for (Path file : regularFiles) {
-            String relativePath = rootDir.relativize(file).toString().replace('\\', '/');
-            UploadSource source = UploadSource.fromPath(file, resolveContentType(detectContentType(file)));
-            items.add(new ObjectClient.UploadItem(prefix + relativePath, source));
-        }
-        return items;
     }
 
     private void deleteSiteQuietly(long siteId) {
