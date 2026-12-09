@@ -39,6 +39,7 @@
             :verification-expires-at="verificationExpiresAt"
             :nickname="nickname"
             :disabled="!appUrl.trim() || !nickname || isSubmitting"
+            :loading="isVerifying"
             @verify="verifyWebsite"
           />
         </Timeline.Body>
@@ -96,14 +97,16 @@ const {
 const isSubmitting = ref(false)
 
 const nickname = useUserStore().userInfo?.nickname ?? ''
-const verificationStatus = ref<VerificationStatus>('idle')
+const isVerifying = ref(false)
+const verificationStatus = ref<VerificationStatus>()
 const verifiedAppUrl = ref('')
 const verificationExpiresAt = ref('')
 
 async function verifyWebsite() {
   const requestedUrl = appUrl.value
-  verificationStatus.value = 'checking'
+  isVerifying.value = true
   const result = await verifyConnectApplication({ appUrl: requestedUrl }).catch(() => null)
+  isVerifying.value = false
   if (!result) {
     verificationStatus.value = 'failed'
     return

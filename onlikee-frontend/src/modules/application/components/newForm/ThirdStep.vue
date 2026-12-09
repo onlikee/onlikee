@@ -1,5 +1,5 @@
 <template>
-  <form class="app-info-form" @submit.prevent>
+  <Stack gap="normal">
     <FormControl required>
       <FormControl.Label> 应用名称 </FormControl.Label>
       <TextInput
@@ -63,13 +63,14 @@
         {{ `${appDescription.length} / 1000` }}
       </FormControl.Caption>
     </FormControl>
-  </form>
+  </Stack>
 </template>
 
 <script setup lang="ts">
 import { ControlGroup } from '@/components/common/ControlGroup'
 import { VisibilitySelect } from '@/components/business/ControlGroupControls'
 import { FormControl } from '@/components/primer-vue/FormControl'
+import { Stack } from '@/components/primer-vue/Stack'
 import { TextInput } from '@/components/primer-vue/TextInput'
 import { Textarea } from '@/components/primer-vue/Textarea'
 
@@ -96,10 +97,3 @@ const emit = defineEmits<{
   'update:app-description': [value: string]
 }>()
 </script>
-
-<style scoped>
-.app-info-form {
-  display: grid;
-  gap: 12px;
-}
-</style>

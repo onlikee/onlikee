@@ -20,7 +20,14 @@ describe('关联网站归属验证', () => {
   const url = 'https://example.com/app'
   const errorHandler = vi.fn()
   let wrapper: VueWrapper
-  const button = (name: string) => wrapper.findAll('button').find((b) => b.text() === name)!
+  const button = (name: string) =>
+    wrapper
+      .findAll('button')
+      .find(
+        (b) => b.element.querySelector('[data-component="text"]')?.textContent?.trim() === name,
+      )!
+  const banner = () => wrapper.get('[data-component="Banner"]')
+  const bannerDescription = () => banner().get('[data-component="Banner.Description"]').text()
   const setUrl = (value: string) =>
     wrapper.get('input[placeholder="请输入网站地址"]').setValue(value)
   const grant = () => ({ expiresAt: Date.now() + 300_000 })
@@ -44,15 +51,38 @@ describe('关联网站归属验证', () => {
   it('显示验证状态，过期后的发布结果由服务端决定', async () => {
     await setUrl(url)
     expect(wrapper.text()).toContain(`${url}/onlikee-verify/小猫`)
+    expect(wrapper.find('[data-component="Banner"]').exists()).toBe(false)
     vi.mocked(verifyConnectApplication).mockRejectedValueOnce(new Error('失败'))
     await button('验证').trigger('click')
     await flushPromises()
-    expect(wrapper.text()).toContain('验证失败')
+    expect(bannerDescription()).toBe('验证失败')
+    expect(banner().attributes()).toHaveProperty('data-title-hidden')
+    expect(banner().attributes('data-variant')).toBe('critical')
+    expect(wrapper.text()).toContain(`${url}/onlikee-verify/小猫`)
+
+    const failedBanner = banner().element
+    let failRetry!: (reason: Error) => void
+    vi.mocked(verifyConnectApplication).mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          failRetry = reject
+        }),
+    )
+    await button('验证').trigger('click')
+    expect(button('验证').attributes('data-loading')).toBe('true')
+    expect(banner().element).toBe(failedBanner)
+    failRetry(new Error('失败'))
+    await flushPromises()
+    expect(button('验证').attributes('data-loading')).toBe('false')
+    expect(banner().element).toBe(failedBanner)
+    expect(bannerDescription()).toBe('验证失败')
+
     const verification = grant()
     vi.mocked(verifyConnectApplication).mockResolvedValueOnce(verification)
     await button('验证').trigger('click')
     await flushPromises()
-    expect(wrapper.text()).toContain(successText(url, verification.expiresAt))
+    expect(bannerDescription()).toBe(successText(url, verification.expiresAt))
+    expect(banner().attributes('data-variant')).toBe('success')
     expect(verifyConnectApplication).toHaveBeenCalledWith({ appUrl: url })
     await vi.advanceTimersByTimeAsync(300_000)
     expect(wrapper.text()).toContain(successText(url, verification.expiresAt))
@@ -87,12 +117,17 @@ describe('关联网站归属验证', () => {
     await setUrl(url)
     await button('验证').trigger('click')
     await setUrl(newUrl)
-    expect(button('验证').element.disabled).toBe(true)
+    expect(wrapper.find('[data-component="Banner"]').exists()).toBe(false)
+    expect(button('验证').attributes('data-loading')).toBe('true')
+    expect(button('验证').attributes('aria-disabled')).toBe('true')
+    expect(wrapper.text()).toContain(`${newUrl}/onlikee-verify/小猫`)
+    await button('验证').trigger('click')
+    expect(verifyConnectApplication).toHaveBeenCalledTimes(1)
     const verification = grant()
     finish(verification)
     await flushPromises()
     expect(wrapper.text()).toContain(successText(url, verification.expiresAt))
-    expect(button('验证').element.disabled).toBe(false)
+    expect(button('验证').attributes('data-loading')).toBe('false')
 
     await vi.advanceTimersByTimeAsync(60_000)
     const newVerification = grant()

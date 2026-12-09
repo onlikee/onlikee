@@ -1,5 +1,5 @@
 <template>
-  <div class="second-step">
+  <Stack gap="normal">
     <div class="step-panel" :class="{ 'step-panel--invalid': invalid }">
       <HtmlMonacoEditor
         v-if="selectedFramework === 'HTML'"
@@ -21,11 +21,12 @@
         {{ validation }}
       </FormControlValidation>
     </p>
-  </div>
+  </Stack>
 </template>
 
 <script setup lang="ts">
 import { HtmlMonacoEditor } from '@/components/monaco-editor'
+import { Stack } from '@/components/primer-vue/Stack'
 import { Upload } from '@/components/primer-vue/Upload'
 import type { UploadFile } from '@/components/primer-vue/Upload'
 import { FormControlValidation } from '@/components/primer-vue/FormControl'
@@ -58,11 +59,6 @@ function updateHtmlSource(value: string) {
 </script>
 
 <style scoped>
-.second-step {
-  display: grid;
-  gap: 8px;
-}
-
 .step-panel--invalid :deep(.html-editor-wrapper),
 .step-panel--invalid :deep([data-component='Upload.Drop']) {
   border-color: var(--borderColor-danger-emphasis, #cf222e);

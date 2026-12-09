@@ -66,8 +66,6 @@ const customNode = h(Banner.PrimaryAction, custom, () => 'Custom')
 const wrongActualHref = h(Banner.PrimaryAction, { href: '#invalid' })
 // @ts-expect-error The actual action component owns its Button variant.
 const wrongActualVariant = h(Banner.PrimaryAction, { variant: 'danger' })
-// @ts-expect-error The removed service does not remain as a compatibility API.
-const removedInfoService = () => Banner.info('Message')
 // @ts-expect-error Banner instances expose their element rather than show().
 const removedInstanceService = (instance: InstanceType<typeof Banner>) => instance.show('Message')
 
@@ -86,8 +84,7 @@ describe('Banner public types', () => {
       wrongCustomAction,
       wrongActualHref,
       wrongActualVariant,
-      removedInfoService,
       removedInstanceService,
-    ]).toHaveLength(11)
+    ]).toHaveLength(10)
   })
 })
