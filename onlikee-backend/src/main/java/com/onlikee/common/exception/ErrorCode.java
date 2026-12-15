@@ -32,6 +32,7 @@ public enum ErrorCode {
     RESOURCE_UPLOAD_SIGN_FAILED("RESOURCE_UPLOAD_SIGN_FAILED", "上传凭证签发失败", HttpStatus.INTERNAL_SERVER_ERROR),
     AVATAR_RESOURCE_INVALID("AVATAR_RESOURCE_INVALID", "头像资源地址无效或文件不存在", HttpStatus.BAD_REQUEST),
     NOT_LOGIN("NOT_LOGIN", "未登录或登录已过期", HttpStatus.OK),
+    TOKEN_EXPIRED("TOKEN_EXPIRED", "登录凭证已过期", HttpStatus.OK),
 
     // 兜底错误
     UNKNOWN_ERROR("UNKNOWN_ERROR", "未知错误", HttpStatus.INTERNAL_SERVER_ERROR);

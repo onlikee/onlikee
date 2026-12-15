@@ -66,12 +66,24 @@ class UserControllerTest {
     @Test
     // 未登录时仍应保持现有的 HTTP 200 契约。
     void meShouldReturnNotLoginResponseWithHttpOk() throws Exception {
-        when(sessionAuthService.getCurrentUser("expired")).thenThrow(new BizException(ErrorCode.NOT_LOGIN));
+        when(sessionAuthService.getCurrentUser("revoked")).thenThrow(new BizException(ErrorCode.NOT_LOGIN));
 
-        mockMvc.perform(get("/auth/me").cookie(new Cookie("auth_token", "expired")))
+        mockMvc.perform(get("/auth/me").cookie(new Cookie("auth_token", "revoked")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("NOT_LOGIN"))
                 .andExpect(jsonPath("$.message").value("未登录或登录已过期"))
+                .andExpect(jsonPath("$.data").value(nullValue()));
+    }
+
+    @Test
+    // JWT 过期时保留 HTTP 200，通过业务码区分过期和未登录。
+    void meShouldReturnTokenExpiredWithHttpOk() throws Exception {
+        when(sessionAuthService.getCurrentUser("expired")).thenThrow(new BizException(ErrorCode.TOKEN_EXPIRED));
+
+        mockMvc.perform(get("/auth/me").cookie(new Cookie("auth_token", "expired")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("TOKEN_EXPIRED"))
+                .andExpect(jsonPath("$.message").value("登录凭证已过期"))
                 .andExpect(jsonPath("$.data").value(nullValue()));
     }
 

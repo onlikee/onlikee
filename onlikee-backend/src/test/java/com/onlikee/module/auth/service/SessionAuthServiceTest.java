@@ -30,6 +30,8 @@ import com.onlikee.common.exception.ErrorCode;
 import com.onlikee.module.user.model.entity.UserEntity;
 import com.onlikee.module.user.service.UserService;
 
+import io.jsonwebtoken.MalformedJwtException;
+
 @ExtendWith(MockitoExtension.class)
 class SessionAuthServiceTest {
 
@@ -134,15 +136,41 @@ class SessionAuthServiceTest {
     }
 
     @Test
-    // 已有 token 时应复用 logout 流程做失效处理。
-    void logoutIfPresentShouldDelegateToLogoutWhenTokenExists() {
+    // 重新登录时应清理有效旧会话的白名单和用户索引。
+    void logoutIfPresentShouldRevokeValidToken() {
         JwtTokenService.JwtTokenPayload payload = tokenPayload();
         when(jwtTokenService.parseToken("token")).thenReturn(payload);
 
         sessionAuthService.logoutIfPresent("token");
 
+        verify(jwtTokenService).parseToken("token");
         verify(stringRedisTemplate).delete("auth:token:token-id");
         verify(setOperations).remove("auth:user:tokens:user-1", "token-id");
+    }
+
+    @Test
+    // 登录时跳过已过期的旧凭证，正常鉴权仍应拒绝同一个 token。
+    void logoutIfPresentShouldSkipExpiredTokenOnlyDuringLogin() {
+        JwtTokenService jwt = new JwtTokenService("12345678901234567890123456789012", -60L);
+        SessionAuthService sessions = new SessionAuthService(jwt, stringRedisTemplate, userService, 60L);
+        String expired = jwt.generateToken("user-1");
+
+        sessions.logoutIfPresent(expired);
+
+        BizException exception = assertThrows(BizException.class, () -> sessions.getCurrentUser(expired));
+        assertEquals(ErrorCode.TOKEN_EXPIRED.getCode(), exception.getCode());
+        verifyNoInteractions(stringRedisTemplate);
+    }
+
+    @Test
+    // 仅跳过过期凭证，其他 JWT 解析错误仍按未登录处理。
+    void logoutIfPresentShouldRejectMalformedToken() {
+        when(jwtTokenService.parseToken("bad-token")).thenThrow(new MalformedJwtException("bad token"));
+
+        BizException exception = assertThrows(BizException.class, () -> sessionAuthService.logoutIfPresent("bad-token"));
+
+        assertEquals(ErrorCode.NOT_LOGIN.getCode(), exception.getCode());
+        verifyNoInteractions(stringRedisTemplate);
     }
 
     @Test

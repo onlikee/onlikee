@@ -85,6 +85,8 @@ VITE_API_BASE_URL=http://localhost:8080
 
 请确保第三方平台配置的回调地址与后端配置保持一致。
 
+GitHub、Gitee 登录和补全注册时会跳过已过期的旧 JWT。需要登录的接口在 JWT 过期时返回 `TOKEN_EXPIRED`，缺少登录 Cookie、JWT 无效或 Redis 会话失效时返回 `NOT_LOGIN`，两者的 HTTP 状态码均为 200。
+
 ## 构建与预览
 
 ### 前端

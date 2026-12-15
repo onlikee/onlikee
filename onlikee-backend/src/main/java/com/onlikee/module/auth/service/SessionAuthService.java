@@ -13,6 +13,8 @@ import com.onlikee.common.exception.ErrorCode;
 import com.onlikee.module.user.model.entity.UserEntity;
 import com.onlikee.module.user.service.UserService;
 
+import io.jsonwebtoken.ExpiredJwtException;
+
 @Service
 public class SessionAuthService {
 
@@ -84,17 +86,27 @@ public class SessionAuthService {
         stringRedisTemplate.delete(userTokensKey);
     }
 
-    // 如果已经有 token 还请求登录接口 就先把之前的 token 失效掉 避免同一用户多个 token 共存
+    // OAuth 登录时，已过期的旧 token 无需再注销，也不应阻断本次登录。
     public void logoutIfPresent(String token) {
-        if (token != null) {
+        if (token == null) {
+            return;
+        }
+        try {
             logout(token);
+        } catch (BizException ex) {
+            if (ErrorCode.TOKEN_EXPIRED.getCode().equals(ex.getCode())) {
+                return;
+            }
+            throw ex;
         }
     }
 
-    // 统一做 JWT 解析 解析失败按未登录处理
+    // 单独标识过期凭证，其他 JWT 解析错误仍按未登录处理。
     private JwtTokenService.JwtTokenPayload parseToken(String token) {
         try {
             return jwtTokenService.parseToken(token);
+        } catch (ExpiredJwtException ex) {
+            throw new BizException(ErrorCode.TOKEN_EXPIRED);
         } catch (Exception ex) {
             throw new BizException(ErrorCode.NOT_LOGIN);
         }
