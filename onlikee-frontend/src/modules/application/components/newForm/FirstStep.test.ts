@@ -63,7 +63,7 @@ describe('new application framework selection', () => {
 
     const editor = uploadStep.getComponent(VueMonacoEditor)
     expect(editor.props('value')).toBe('')
-    expect(editor.props('options')).toMatchObject({ placeholder: '请输入 HTML 代码' })
+    expect(editor.props('options')).toMatchObject({ placeholder: '<div>hello, world!</div>' })
     expect(form.uploadError.value).toBe('请输入 HTML 代码。')
     expect(uploadStep.find('input[webkitdirectory]').exists()).toBe(false)
     form.setHtmlSource('<main>示例</main>')

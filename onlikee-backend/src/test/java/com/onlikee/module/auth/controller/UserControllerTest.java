@@ -1,11 +1,11 @@
 package com.onlikee.module.auth.controller;
 
 import static org.hamcrest.Matchers.nullValue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -25,10 +25,9 @@ import com.onlikee.module.auth.service.AuthCookieService;
 import com.onlikee.module.auth.service.SessionAuthService;
 
 import jakarta.servlet.http.Cookie;
-import jakarta.servlet.http.HttpServletResponse;
 
 @WebMvcTest(UserController.class)
-@Import(GlobalExceptionHandler.class)
+@Import({ GlobalExceptionHandler.class, AuthCookieService.class })
 class UserControllerTest {
 
     @Autowired
@@ -36,9 +35,6 @@ class UserControllerTest {
 
     @MockitoBean
     private SessionAuthService sessionAuthService;
-
-    @MockitoBean
-    private AuthCookieService authCookieService;
 
     @MockitoBean
     private CacheManager cacheManager;
@@ -55,6 +51,8 @@ class UserControllerTest {
 
         mockMvc.perform(get("/auth/me").cookie(new Cookie("auth_token", "token")))
                 .andExpect(status().isOk())
+                .andExpect(cookie().doesNotExist("auth_token"))
+                .andExpect(cookie().doesNotExist("logged_in"))
                 .andExpect(jsonPath("$.code").value("OK"))
                 .andExpect(jsonPath("$.message").value("请求成功"))
                 .andExpect(jsonPath("$.data.uuid").value("user-1"))
@@ -64,15 +62,38 @@ class UserControllerTest {
     }
 
     @Test
+    // 查询用户资料失败不代表会话失效，不能误删登录 Cookie。
+    void meShouldKeepCookiesOnUserLookupFailure() throws Exception {
+        when(sessionAuthService.getCurrentUser("token")).thenThrow(new BizException(ErrorCode.INTERNAL_ERROR));
+
+        mockMvc.perform(get("/auth/me").cookie(new Cookie("auth_token", "token")))
+                .andExpect(status().isInternalServerError())
+                .andExpect(cookie().doesNotExist("auth_token"))
+                .andExpect(cookie().doesNotExist("logged_in"));
+    }
+
+    @Test
     // 未登录时仍应保持现有的 HTTP 200 契约。
     void meShouldReturnNotLoginResponseWithHttpOk() throws Exception {
         when(sessionAuthService.getCurrentUser("revoked")).thenThrow(new BizException(ErrorCode.NOT_LOGIN));
 
         mockMvc.perform(get("/auth/me").cookie(new Cookie("auth_token", "revoked")))
                 .andExpect(status().isOk())
+                .andExpect(cookie().doesNotExist("auth_token"))
+                .andExpect(cookie().doesNotExist("logged_in"))
                 .andExpect(jsonPath("$.code").value("NOT_LOGIN"))
                 .andExpect(jsonPath("$.message").value("未登录或登录已过期"))
                 .andExpect(jsonPath("$.data").value(nullValue()));
+    }
+
+    @Test
+    // 登录标记不能代替认证凭证，前端收到 NOT_LOGIN 后自行删除标记。
+    void meShouldReturnNotLoginWhenOnlyMarkerIsPresent() throws Exception {
+        mockMvc.perform(get("/auth/me").cookie(new Cookie("logged_in", "1")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("NOT_LOGIN"))
+                .andExpect(cookie().doesNotExist("auth_token"))
+                .andExpect(cookie().doesNotExist("logged_in"));
     }
 
     @Test
@@ -82,6 +103,8 @@ class UserControllerTest {
 
         mockMvc.perform(get("/auth/me").cookie(new Cookie("auth_token", "expired")))
                 .andExpect(status().isOk())
+                .andExpect(cookie().doesNotExist("auth_token"))
+                .andExpect(cookie().doesNotExist("logged_in"))
                 .andExpect(jsonPath("$.code").value("TOKEN_EXPIRED"))
                 .andExpect(jsonPath("$.message").value("登录凭证已过期"))
                 .andExpect(jsonPath("$.data").value(nullValue()));
@@ -92,11 +115,12 @@ class UserControllerTest {
     void logoutShouldInvalidateCurrentTokenAndClearCookie() throws Exception {
         mockMvc.perform(post("/auth/logout").cookie(new Cookie("auth_token", "token")))
                 .andExpect(status().isOk())
+                .andExpect(cookie().maxAge("auth_token", 0))
+                .andExpect(cookie().maxAge("logged_in", 0))
                 .andExpect(jsonPath("$.code").value("OK"))
                 .andExpect(jsonPath("$.message").value("请求成功"));
 
         verify(sessionAuthService).logout("token");
-        verify(authCookieService).clearToken(any(HttpServletResponse.class));
     }
 
     @Test
@@ -104,10 +128,11 @@ class UserControllerTest {
     void logoutAllShouldInvalidateAllTokensAndClearCookie() throws Exception {
         mockMvc.perform(post("/auth/logout-all").cookie(new Cookie("auth_token", "token")))
                 .andExpect(status().isOk())
+                .andExpect(cookie().maxAge("auth_token", 0))
+                .andExpect(cookie().maxAge("logged_in", 0))
                 .andExpect(jsonPath("$.code").value("OK"))
                 .andExpect(jsonPath("$.message").value("请求成功"));
 
         verify(sessionAuthService).logoutAll("token");
-        verify(authCookieService).clearToken(any(HttpServletResponse.class));
     }
 }

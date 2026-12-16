@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { AxiosError } from 'axios'
 import { useSystemStatusStore } from '@/stores/systemStatus'
@@ -50,6 +51,7 @@ describe('connection error notifications', () => {
   })
 
   it('does not show a connection notice for a business error in an HTTP 200 response', async () => {
+    vi.stubGlobal('scrollTo', vi.fn())
     request.defaults.adapter = async (config) => ({
       status: 200,
       statusText: 'OK',

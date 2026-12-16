@@ -4,6 +4,19 @@ import {
   type PresignedUploadTicket,
 } from '@/api/common/presigned-upload'
 
+export type UserInfo = {
+  uuid: string
+  nickname: string
+  email: string
+  avatarUrl: string
+  bio: string | null
+  pronoun: string | null
+  location: string | null
+  socialAccount0: string | null
+  socialAccount1: string | null
+  socialAccount2: string | null
+}
+
 export type UserProfile = {
   uuid: string
   nickname: string
@@ -25,19 +38,6 @@ export type UserProfileMarkdown = {
   markdown: string | null
 }
 
-export type CurrentUserProfile = {
-  uuid: string
-  nickname: string
-  email: string
-  avatarUrl: string
-  bio: string | null
-  pronoun: string | null
-  location: string | null
-  socialAccount0: string | null
-  socialAccount1: string | null
-  socialAccount2: string | null
-}
-
 export type SaveCurrentUserProfileRequest = {
   bio: string
   pronoun: string
@@ -57,7 +57,7 @@ export const saveCurrentUserMarkdown = (request: SaveCurrentUserMarkdownRequest)
   post<void>('/users/me/markdown', request, { withCredentials: true })
 
 export const saveCurrentUserProfile = (request: SaveCurrentUserProfileRequest) =>
-  post<CurrentUserProfile>('/users/me/profile', request, { withCredentials: true })
+  post<UserInfo>('/users/me/profile', request, { withCredentials: true })
 
 export type AvatarUploadTicketRequest = {
   originalFilename: string
@@ -77,7 +77,7 @@ export const createAvatarUploadTicket = (request: AvatarUploadTicketRequest) =>
   })
 
 export const saveCurrentUserAvatar = (avatarUrl: string) =>
-  post<CurrentUserProfile>('/users/me/avatar', { avatarUrl }, { withCredentials: true })
+  post<UserInfo>('/users/me/avatar', { avatarUrl }, { withCredentials: true })
 
 export const uploadCurrentUserAvatar = async (file: File) => {
   const ticket = await createAvatarUploadTicket({

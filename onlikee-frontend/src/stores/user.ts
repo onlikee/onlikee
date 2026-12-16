@@ -1,23 +1,9 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { get } from '@/api'
-
-export type UserInfo = {
-  uuid: string
-  nickname: string
-  email: string
-  avatarUrl: string
-  bio: string | null
-  pronoun: string | null
-  location: string | null
-  socialAccount0: string | null
-  socialAccount1: string | null
-  socialAccount2: string | null
-}
+import type { UserInfo } from '@/modules/user/api/user'
 
 export const useUserStore = defineStore('user', () => {
   const userInfo = ref<UserInfo | null>(null)
-  const isHydrated = ref(false)
   const isLoggedIn = computed(() => userInfo.value !== null)
 
   const setUserInfo = (nextUserInfo: UserInfo) => {
@@ -28,28 +14,17 @@ export const useUserStore = defineStore('user', () => {
     userInfo.value = null
   }
 
-  const markHydrated = () => {
-    isHydrated.value = true
-  }
-
-  const hydrateUser = async () => {
-    try {
-      const currentUser = await get<UserInfo>('/auth/me', { withCredentials: true })
-      setUserInfo(currentUser)
-    } catch {
-      clearUserInfo()
-    } finally {
-      markHydrated()
-    }
+  // 仅在服务端确认会话失效时删除标记，网络故障时允许下次刷新重试。
+  const clearSession = () => {
+    document.cookie = 'logged_in=; Max-Age=0; Path=/'
+    clearUserInfo()
   }
 
   return {
     userInfo,
-    isHydrated,
     isLoggedIn,
     setUserInfo,
     clearUserInfo,
-    markHydrated,
-    hydrateUser,
+    clearSession,
   }
 })

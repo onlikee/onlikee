@@ -1,4 +1,19 @@
-import type { OAuthCallbackResponse } from '../api/login'
+import { useUserStore } from '@/stores/user'
+import type { UserInfo } from '@/modules/user/api/user'
+import { getCurrentUser, type OAuthCallbackResponse } from '../api/login'
+
+export const restoreSession = async () => {
+  if (!document.cookie.split('; ').includes('logged_in=1')) return
+
+  let user: UserInfo
+  try {
+    user = await getCurrentUser()
+  } catch {
+    // 启动时默认为未登录，获取资料失败也允许页面继续加载。
+    return
+  }
+  useUserStore().setUserInfo(user)
+}
 
 export const oauthProviderKey = 'oauth_provider'
 export const loginReturnToKey = 'login_return_to'

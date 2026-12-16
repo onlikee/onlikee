@@ -1,5 +1,5 @@
 import { API_BASE_URL, get, post } from '@/api'
-import type { UserInfo } from '@/stores/user'
+import type { UserInfo } from '@/modules/user/api/user'
 
 export type OAuthCallbackStatus = 'LOGIN_SUCCESS' | 'SIGNUP_REQUIRED'
 
@@ -29,6 +29,8 @@ export type OAuthSignupCompleteRequest = {
   nickname: string
   email: string
 }
+
+export const getCurrentUser = () => get<UserInfo>('/auth/me', { withCredentials: true })
 
 export const getOAuthRenderUrl = (provider: string) =>
   new URL(`/oauth/${provider}/render`, API_BASE_URL).toString()

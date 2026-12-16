@@ -87,6 +87,12 @@ VITE_API_BASE_URL=http://localhost:8080
 
 GitHub、Gitee 登录和补全注册时会跳过已过期的旧 JWT。需要登录的接口在 JWT 过期时返回 `TOKEN_EXPIRED`，缺少登录 Cookie、JWT 无效或 Redis 会话失效时返回 `NOT_LOGIN`，两者的 HTTP 状态码均为 200。
 
+登录成功后，后端同时写入 HttpOnly 的 `auth_token` 和前端可读的 `logged_in=1`，有效期均为 7 天。主动退出成功时，后端同时清除两个 Cookie。
+
+前端收到 `NOT_LOGIN` 或 `TOKEN_EXPIRED` 时清除 `logged_in` 和当前用户信息，`auth_token` 保留至自然过期或下次登录时被覆盖。网络故障和其他业务错误不会清除登录标记。
+
+页面和 API 需使用相同主机名（端口可不同）。页面启动时仅在存在 `logged_in=1` 的情况下请求一次 `/auth/me`，由服务端验证会话并返回用户资料。升级前仅持有 `auth_token` 的用户需重新登录一次以获得标记。
+
 ## 构建与预览
 
 ### 前端

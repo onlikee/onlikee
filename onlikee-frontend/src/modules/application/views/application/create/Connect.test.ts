@@ -2,7 +2,8 @@
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useUserStore, type UserInfo } from '@/stores/user'
+import { useUserStore } from '@/stores/user'
+import type { UserInfo } from '@/modules/user/api/user'
 import { applicationCreateConnect, verifyConnectApplication } from '../../../api/create-connect'
 import Connect from './Connect.vue'
 

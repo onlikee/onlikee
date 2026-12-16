@@ -20,7 +20,7 @@ import './css/base-styles.css'
 
 import App from './App.vue'
 import router from './router'
-import { useUserStore } from '@/stores/user'
+import { restoreSession } from '@/modules/auth/utils/session'
 
 loader.config({
   paths: {
@@ -28,12 +28,17 @@ loader.config({
   },
 })
 
-const app = createApp(App)
-const pinia = createPinia()
-app.use(pinia)
-app.use(router)
-const userStore = useUserStore(pinia)
+async function bootstrap() {
+  const app = createApp(App)
+  const pinia = createPinia()
+  app.use(pinia)
 
-Promise.all([userStore.hydrateUser(), router.isReady()]).then(() => {
+  // 首次导航前恢复会话，路由守卫只读取登录状态。
+  await restoreSession()
+  app.use(router)
+  await router.isReady()
+
   app.mount('#app')
-})
+}
+
+bootstrap()

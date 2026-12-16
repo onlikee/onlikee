@@ -3,15 +3,9 @@ import { useUserStore } from '@/stores/user'
 
 const AuthStateGuard =
   (needUser = false): RouteRecordRaw['beforeEnter'] =>
-  async (_to, from) => {
+  (_to, from) => {
     const userStore = useUserStore()
-
-    if (!userStore.isHydrated) {
-      await userStore.hydrateUser()
-    }
-
-    const hasUser = Boolean(userStore.userInfo)
-    return hasUser === needUser ? true : from.fullPath
+    return userStore.isLoggedIn === needUser ? true : from.fullPath
   }
 
 export const authRoutes: Array<RouteRecordRaw> = [

@@ -11,8 +11,8 @@ const request = axios.create({
 })
 
 request.interceptors.response.use(
-  (response) => {
-    response.data = unwrapApiResponse(response.data as ApiResponse<unknown>)
+  async (response) => {
+    response.data = await unwrapApiResponse(response.data as ApiResponse<unknown>)
     return response
   },
   (error) => {
