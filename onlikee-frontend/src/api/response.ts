@@ -12,7 +12,7 @@ export const unwrapApiResponse = async <T>(payload: ApiResponse<T>): Promise<T> 
 
     // 恢复会话时首次导航尚未开始，直接读取当前地址，保留登录页的 OAuth 回调参数。
     if (window.location.pathname !== '/auth/login') {
-      await router.replace({ path: '/auth/login', query: { return_to: window.location.href } })
+      await router.push({ path: '/auth/login', query: { return_to: window.location.href } })
     }
   }
 
