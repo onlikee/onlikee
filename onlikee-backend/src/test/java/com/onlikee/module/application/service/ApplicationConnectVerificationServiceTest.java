@@ -53,7 +53,7 @@ class ApplicationConnectVerificationServiceTest {
         assertThrows(BizException.class, () -> service.consume("user2", url));
         assertThrows(BizException.class, () -> service.consume("user1", url + "2"));
         assertEquals(verifiedUrl, service.consume("user1", url));
-        assertEquals("请重新验证网站归属", assertThrows(BizException.class, () -> service.consume("user1", url)).getMessage());
+        assertEquals("网站归属未验证成功", assertThrows(BizException.class, () -> service.consume("user1", url)).getMessage());
     }
 
     @Test
