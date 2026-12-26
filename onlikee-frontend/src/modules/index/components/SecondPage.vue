@@ -29,7 +29,7 @@
   display: flex;
   justify-content: center;
   width: 100%;
-  height: calc(100vh - var(--header-height));
+  height: 100vh;
   background-color: #fff;
 }
 .second-grid {
@@ -88,6 +88,7 @@
 }
 
 .panel-city img {
+  display: block;
   width: 100%;
   height: 100%;
   margin-left: auto;
@@ -95,6 +96,7 @@
 }
 
 .panel-space img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
