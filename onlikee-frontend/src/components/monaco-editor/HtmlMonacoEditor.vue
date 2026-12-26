@@ -6,6 +6,7 @@
       height="360px"
       class-name="html-editor"
       :options="editorOptions"
+      @mount="onEditorMount"
       @update:value="updateEditorValue"
     >
       <template #default />
@@ -16,6 +17,7 @@
 
 <script setup lang="ts">
 import { VueMonacoEditor } from '@guolao/vue-monaco-editor'
+import type { editor } from 'monaco-editor'
 import { computed } from 'vue'
 
 const props = defineProps<{
@@ -37,6 +39,14 @@ const editorOptions = {
   tabSize: 2,
   placeholder: '<div>hello, world!</div>',
 }
+
+let editorInstance: editor.IStandaloneCodeEditor | undefined
+
+function onEditorMount(instance: editor.IStandaloneCodeEditor) {
+  editorInstance = instance
+}
+
+defineExpose({ focus: () => editorInstance?.focus() })
 
 function updateEditorValue(value: string | undefined) {
   emit('update:modelValue', value ?? '')

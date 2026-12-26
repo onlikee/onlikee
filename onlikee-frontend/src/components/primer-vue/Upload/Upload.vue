@@ -1,6 +1,7 @@
 <template>
   <div :class="[$style['upload']]">
     <button
+      ref="dropButton"
       :class="[$style['upload-drop']]"
       data-component="Upload.Drop"
       type="button"
@@ -88,6 +89,7 @@ const emit = defineEmits<{
   'update:modelValue': [value: UploadFile[]]
 }>()
 
+const dropButton = ref<HTMLButtonElement | null>(null)
 const inputRef = ref<HTMLInputElement>()
 const dragging = ref(false)
 
@@ -117,6 +119,8 @@ const selectedFileSizeLabel = computed(() => {
   const totalSize = selectedFiles.value.reduce((sum, file) => sum + file.file.size, 0)
   return formatFileSize(totalSize)
 })
+
+defineExpose({ focus: () => dropButton.value?.focus() })
 
 function openFileDialog() {
   inputRef.value?.click()
