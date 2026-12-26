@@ -7,10 +7,10 @@ import lombok.Data;
 
 @Data
 public class ApplicationConnectVerifyDTO {
-    @NotBlank(message = "appUrl不能为空")
+    @NotBlank(message = "网站地址不能为空")
     private String appUrl;
 
-    @AssertTrue(message = "appUrl格式无效")
+    @AssertTrue(message = "网站地址格式无效")
     public boolean isAppUrlValid() {
         if (appUrl == null || appUrl.isBlank()) {
             return true;

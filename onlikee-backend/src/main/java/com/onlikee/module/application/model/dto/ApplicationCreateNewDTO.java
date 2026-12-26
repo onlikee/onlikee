@@ -6,33 +6,36 @@ import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 @Data
 public class ApplicationCreateNewDTO {
-    @NotBlank(message = "framework不能为空")
+    @NotBlank(message = "前端框架不能为空")
     private String framework;
 
     private MultipartFile appFile;
 
-    @NotBlank(message = "appName不能为空")
+    @NotBlank(message = "应用名称不能为空")
+    @Size(max = 100, message = "应用名称不能超过100个字符")
     private String appName;
 
-    @NotBlank(message = "appSubDomain不能为空")
+    @NotBlank(message = "应用地址不能为空")
     private String appSubDomain;
 
-    @NotBlank(message = "visibility不能为空")
+    @NotBlank(message = "可见性不能为空")
     private String visibility;
 
-    @NotBlank(message = "appDescription不能为空")
+    @NotBlank(message = "应用描述不能为空")
+    @Size(max = 1000, message = "应用描述不能超过1000个字符")
     private String appDescription;
 
-    @AssertTrue(message = "appFile不能为空")
+    @AssertTrue(message = "应用包不能为空")
     public boolean isAppFileValid() {
         return appFile != null && !appFile.isEmpty();
     }
 
-    @AssertTrue(message = "appSubDomain格式无效")
+    @AssertTrue(message = "应用地址格式无效")
     public boolean isAppSubDomainValid() {
         if (appSubDomain == null || appSubDomain.isBlank()) {
             return true;

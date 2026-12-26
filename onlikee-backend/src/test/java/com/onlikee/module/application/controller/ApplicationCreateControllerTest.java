@@ -13,6 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.CacheManager;
@@ -22,6 +24,7 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.RequestBuilder;
 
 import com.onlikee.common.exception.BizException;
 import com.onlikee.common.exception.ErrorCode;
@@ -218,6 +221,62 @@ class ApplicationCreateControllerTest {
         assertEquals("https://www.demo.com", capturedDTO.getAppUrl());
     }
 
+    // 三种创建方式共用名称和描述的长度限制，分别覆盖 multipart 和 JSON 参数绑定。
+    @ParameterizedTest
+    @ValueSource(strings = {"new", "connect", "collect"})
+    void shouldAcceptNameAndDescriptionAtLengthLimits(String method) throws Exception {
+        mockMvc.perform(createRequest(method, "名".repeat(100), "述".repeat(1000)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("OK"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"new", "connect", "collect"})
+    void shouldRejectAppNameOver100Characters(String method) throws Exception {
+        mockMvc.perform(createRequest(method, "名".repeat(101), "应用描述"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.message").value("应用名称不能超过100个字符"));
+
+        verifyNoInteractions(sessionAuthService, applicationCreateService);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"new", "connect", "collect"})
+    void shouldRejectAppDescriptionOver1000Characters(String method) throws Exception {
+        mockMvc.perform(createRequest(method, "应用名称", "述".repeat(1001)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.message").value("应用描述不能超过1000个字符"));
+
+        verifyNoInteractions(sessionAuthService, applicationCreateService);
+    }
+
+    private RequestBuilder createRequest(String method, String appName, String appDescription) {
+        Cookie cookie = new Cookie("auth_token", "token");
+        if ("new".equals(method)) {
+            return multipart("/application/create/new")
+                    .file(new MockMultipartFile("appFile", "dist.zip", "application/zip", "zip-content".getBytes()))
+                    .param("framework", "html")
+                    .param("appName", appName)
+                    .param("appSubDomain", "demo")
+                    .param("visibility", "public")
+                    .param("appDescription", appDescription)
+                    .cookie(cookie);
+        }
+        return post("/application/create/" + method)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                          "appName": "%s",
+                          "appUrl": "https://www.demo.com",
+                          "visibility": "public",
+                          "appDescription": "%s"
+                        }
+                        """.formatted(appName, appDescription))
+                .cookie(cookie);
+    }
+
     @Test
     // 缺少上传文件时应触发参数校验失败。
     void applicationCreateNewShouldReturnValidationFailedWhenAppFileIsMissing() throws Exception {
@@ -230,7 +289,7 @@ class ApplicationCreateControllerTest {
                         .cookie(new Cookie("auth_token", "token")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
-                .andExpect(jsonPath("$.message").value("appFile不能为空"));
+                .andExpect(jsonPath("$.message").value("应用包不能为空"));
 
         verify(sessionAuthService, never()).getCurrentUser(any());
         verify(applicationCreateService, never()).applicationCreateNew(any(), any());
@@ -249,7 +308,7 @@ class ApplicationCreateControllerTest {
                         .cookie(new Cookie("auth_token", "token")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
-                .andExpect(jsonPath("$.message").value("appSubDomain不能为空"));
+                .andExpect(jsonPath("$.message").value("应用地址不能为空"));
 
         verify(sessionAuthService, never()).getCurrentUser(any());
         verify(applicationCreateService, never()).applicationCreateNew(any(), any());
@@ -269,7 +328,7 @@ class ApplicationCreateControllerTest {
                         .cookie(new Cookie("auth_token", "token")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
-                .andExpect(jsonPath("$.message").value("appSubDomain格式无效"));
+                .andExpect(jsonPath("$.message").value("应用地址格式无效"));
 
         verify(sessionAuthService, never()).getCurrentUser(any());
         verify(applicationCreateService, never()).applicationCreateNew(any(), any());
@@ -289,7 +348,7 @@ class ApplicationCreateControllerTest {
                         .cookie(new Cookie("auth_token", "token")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
-                .andExpect(jsonPath("$.message").value("appSubDomain格式无效"));
+                .andExpect(jsonPath("$.message").value("应用地址格式无效"));
 
         verify(sessionAuthService, never()).getCurrentUser(any());
         verify(applicationCreateService, never()).applicationCreateNew(any(), any());
@@ -310,7 +369,7 @@ class ApplicationCreateControllerTest {
                         .cookie(new Cookie("auth_token", "token")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
-                .andExpect(jsonPath("$.message").value("appUrl不能为空"));
+                .andExpect(jsonPath("$.message").value("网站地址不能为空"));
 
         verify(sessionAuthService, never()).getCurrentUser(any());
         verify(applicationCreateService, never()).applicationCreateConnect(any(), any());
@@ -332,7 +391,7 @@ class ApplicationCreateControllerTest {
                         .cookie(new Cookie("auth_token", "token")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
-                .andExpect(jsonPath("$.message").value("appUrl格式无效"));
+                .andExpect(jsonPath("$.message").value("网站地址格式无效"));
 
         verify(sessionAuthService, never()).getCurrentUser(any());
         verify(applicationCreateService, never()).applicationCreateConnect(any(), any());
@@ -353,7 +412,7 @@ class ApplicationCreateControllerTest {
                         .cookie(new Cookie("auth_token", "token")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
-                .andExpect(jsonPath("$.message").value("appUrl不能为空"));
+                .andExpect(jsonPath("$.message").value("网站地址不能为空"));
 
         verify(sessionAuthService, never()).getCurrentUser(any());
         verify(applicationCreateService, never()).applicationCreateCollect(any(), any());
@@ -375,7 +434,7 @@ class ApplicationCreateControllerTest {
                         .cookie(new Cookie("auth_token", "token")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
-                .andExpect(jsonPath("$.message").value("appUrl格式无效"));
+                .andExpect(jsonPath("$.message").value("网站地址格式无效"));
 
         verify(sessionAuthService, never()).getCurrentUser(any());
         verify(applicationCreateService, never()).applicationCreateCollect(any(), any());
