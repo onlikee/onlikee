@@ -10,6 +10,7 @@ public class ApplicationConnectEntity {
     private String appid;
     private String ownerUuid;
     private String appName;
+    private String appAvatarUrl;
     private String appUrl;
     private String visibility;
     private String appDescription;

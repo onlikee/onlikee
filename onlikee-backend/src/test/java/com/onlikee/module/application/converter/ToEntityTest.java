@@ -66,6 +66,7 @@ class ToEntityTest {
         UUID.fromString(application.getAppid());
         assertEquals("user-1", application.getOwnerUuid());
         assertEquals("Demo Website", application.getAppName());
+        assertNull(application.getAppAvatarUrl());
         assertEquals("https://www.demo.com", application.getAppUrl());
         assertEquals("public", application.getVisibility());
         assertEquals("description", application.getAppDescription());
@@ -88,6 +89,7 @@ class ToEntityTest {
         UUID.fromString(application.getAppid());
         assertEquals("user-1", application.getOwnerUuid());
         assertEquals("Demo Website", application.getAppName());
+        assertNull(application.getAppAvatarUrl());
         assertEquals("https://www.demo.com", application.getAppUrl());
         assertEquals("public", application.getVisibility());
         assertEquals("description", application.getAppDescription());

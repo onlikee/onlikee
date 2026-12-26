@@ -45,6 +45,8 @@ public final class ToEntity {
         application.setAppid(appid);
         application.setOwnerUuid(user.getUuid());
         application.setAppName(request.getAppName());
+        // 应用图片地址暂不由创建请求提供，待后续接入资源流程。
+        application.setAppAvatarUrl(null);
         application.setAppUrl(appUrl);
         application.setVisibility(request.getVisibility());
         application.setAppDescription(request.getAppDescription());
@@ -61,6 +63,8 @@ public final class ToEntity {
         application.setAppid(appid);
         application.setOwnerUuid(user.getUuid());
         application.setAppName(request.getAppName());
+        // 应用图片地址暂不由创建请求提供，待后续接入资源流程。
+        application.setAppAvatarUrl(null);
         application.setAppUrl(appUrl);
         application.setVisibility(request.getVisibility());
         application.setAppDescription(request.getAppDescription());

@@ -40,9 +40,9 @@ public interface ApplicationCreateMapper {
 
     @Insert("""
             insert into application_connect
-            (appid, owner_uuid, app_name, app_url, visibility, app_description)
+            (appid, owner_uuid, app_name, app_avatar_url, app_url, visibility, app_description)
             values
-            (#{appid}, #{ownerUuid}, #{appName}, #{appUrl}, #{visibility}, #{appDescription})
+            (#{appid}, #{ownerUuid}, #{appName}, #{appAvatarUrl}, #{appUrl}, #{visibility}, #{appDescription})
             """)
     int insertApplicationConnect(ApplicationConnectEntity application);
 
@@ -55,9 +55,9 @@ public interface ApplicationCreateMapper {
 
     @Insert("""
             insert into application_collect
-            (appid, owner_uuid, app_name, app_url, visibility, app_description)
+            (appid, owner_uuid, app_name, app_avatar_url, app_url, visibility, app_description)
             values
-            (#{appid}, #{ownerUuid}, #{appName}, #{appUrl}, #{visibility}, #{appDescription})
+            (#{appid}, #{ownerUuid}, #{appName}, #{appAvatarUrl}, #{appUrl}, #{visibility}, #{appDescription})
             """)
     int insertApplicationCollect(ApplicationCollectEntity application);
 }
