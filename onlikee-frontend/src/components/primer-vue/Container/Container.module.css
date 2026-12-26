@@ -1,6 +1,6 @@
 .container {
   max-width: var(--container-max-width, 1150px);
-  margin: 0 auto;
+  margin: 0 auto 100px;
   padding: 2rem;
   background-color: var(--bgColor-default, #ffffff);
   box-sizing: border-box;

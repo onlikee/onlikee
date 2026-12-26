@@ -101,21 +101,14 @@ const buildToc = () => {
 
   tocItems.value = headings.map((heading) => {
     const content = heading.textContent
-    const id = content
-
-    heading.id = id
+    heading.id = content
 
     return {
-      id,
+      id: content,
       content,
       level: heading.tagName,
     }
   })
-
-  const headerHeight =
-    parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-height')) || 0
-
-  const topOffset = -(headerHeight + 20)
 
   observer = new IntersectionObserver(
     (entries) => {
@@ -131,9 +124,7 @@ const buildToc = () => {
       })
     },
     {
-      root: null,
-      rootMargin: `${topOffset}px 0px -100% 0px`, // 提前触发
-      threshold: 0,
+      rootMargin: '-20px 0px -100% 0px', // 与标题的滚动间距保持一致
     },
   )
 
@@ -159,7 +150,7 @@ onBeforeUnmount(() => {
 })
 
 //左侧导航数据
-const navSections = ref([
+const navSections = [
   {
     title: 'Overview 组件总览',
     items: [
@@ -249,7 +240,7 @@ const navSections = ref([
       { path: '/component/upload', label: 'Upload 上传' },
     ],
   },
-])
+]
 </script>
 
 <style scoped>
@@ -257,13 +248,17 @@ const navSections = ref([
   display: flex;
 }
 
-.sidebar {
+.sidebar,
+.toc-sidebar {
   width: 300px;
   position: sticky;
-  top: var(--header-height);
-  height: calc(100vh - var(--header-height));
+  top: 0;
+  height: 100vh;
   display: flex;
   flex-direction: column;
+}
+
+.sidebar {
   border-right: 1px solid var(--borderColor-default);
 }
 
@@ -287,7 +282,6 @@ const navSections = ref([
 }
 
 .nav-item {
-  display: block;
   padding: 0.5rem 1rem;
   color: var(--fgColor-muted);
   text-decoration: none;
@@ -312,7 +306,6 @@ const navSections = ref([
   position: absolute;
   left: -8px;
   top: 50%;
-  bottom: 0;
   width: 4px;
   height: 30px;
   transform: translate(0, -50%);
@@ -323,19 +316,11 @@ const navSections = ref([
 .main-content {
   flex: 1;
   padding: 2rem;
-  min-height: calc(100vh - var(--header-height));
   min-width: 0;
-  box-sizing: border-box;
 }
 
 /* 右侧目录区 */
 .toc-sidebar {
-  width: 300px;
-  position: sticky;
-  top: var(--header-height);
-  height: calc(100vh - var(--header-height));
-  display: flex;
-  flex-direction: column;
   border-left: 1px solid var(--borderColor-default);
   background-color: var(--bgColor-default);
 }
@@ -352,7 +337,6 @@ const navSections = ref([
   font-weight: bold;
   color: var(--fgColor-default);
   margin-bottom: 1rem;
-  text-transform: uppercase;
   letter-spacing: 0.05em;
 }
 
@@ -389,7 +373,7 @@ const navSections = ref([
 
 .main-content :deep(h2),
 .main-content :deep(h3) {
-  scroll-margin-top: calc(var(--header-height) + 20px);
+  scroll-margin-top: 20px;
 }
 
 /* 默认隐藏移动端菜单按钮 */
@@ -403,10 +387,6 @@ const navSections = ref([
 
 /* 响应式设计 */
 @media (max-width: 1420px) {
-  .main-content {
-    margin-right: 0px;
-  }
-
   .toc-sidebar {
     display: none;
   }
@@ -419,11 +399,9 @@ const navSections = ref([
 
   .sidebar {
     position: fixed;
-    top: 0;
     transform: translateX(-100%);
     transition: transform 0.3s ease;
     z-index: 10000;
-    height: 100vh;
   }
 
   .sidebar-content {
@@ -455,8 +433,6 @@ const navSections = ref([
     left: 0;
     right: 0;
     bottom: 0;
-    height: 100vh;
-    width: 100vw;
     background: color-mix(in srgb, var(--fgColor-default) 50%, var(--bgColor-transparent));
     z-index: 9999;
     animation: fadeIn 0.3s ease;
@@ -474,10 +450,6 @@ const navSections = ref([
 
   .sidebar.open {
     transform: translateX(0);
-  }
-
-  .main-content {
-    margin-left: 0;
   }
 }
 </style>
