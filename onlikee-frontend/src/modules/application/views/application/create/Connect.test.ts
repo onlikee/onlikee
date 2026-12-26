@@ -41,12 +41,25 @@ describe('关联网站归属验证', () => {
     const pinia = createPinia()
     const user = useUserStore(pinia)
     user.setUserInfo({ uuid: 'user1', nickname: '小猫' } as UserInfo)
-    wrapper = mount(Connect, { global: { plugins: [pinia], config: { errorHandler } } })
+    wrapper = mount(Connect, {
+      attachTo: document.body,
+      global: { plugins: [pinia], config: { errorHandler } },
+    })
   })
 
   afterEach(() => {
     wrapper.unmount()
     vi.useRealTimers()
+  })
+
+  it('网站地址格式无效时禁用验证，修正后允许验证', async () => {
+    await setUrl('demo')
+    expect(button('验证').element.disabled).toBe(true)
+    await button('验证').trigger('click')
+    expect(verifyConnectApplication).not.toHaveBeenCalled()
+
+    await setUrl('example.com')
+    expect(button('验证').element.disabled).toBe(false)
   })
 
   it('显示验证状态，过期后的发布结果由服务端决定', async () => {
@@ -90,19 +103,37 @@ describe('关联网站归属验证', () => {
     await wrapper.get('input[placeholder="请输入应用名称"]').setValue('示例')
     await wrapper.get('textarea').setValue('应用简介')
     const error = new Error('网站归属未验证成功')
-    vi.mocked(applicationCreateConnect).mockRejectedValueOnce(error)
+    let failSubmit!: (reason: Error) => void
+    vi.mocked(applicationCreateConnect).mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          failSubmit = reject
+        }),
+    )
     await button('发布应用').trigger('click')
     await flushPromises()
-    expect(errorHandler.mock.calls[0]?.[0]).toBe(error)
+    expect(applicationCreateConnect).toHaveBeenCalledTimes(1)
+    expect(button('发布应用').attributes('data-loading')).toBe('true')
+    expect(button('发布应用').element.disabled).toBe(true)
+    failSubmit(error)
+    await flushPromises()
+    const message = wrapper.get('.submit-actions > [data-component="InlineMessage"]:last-child')
+    expect(message.attributes('role')).toBe('alert')
+    expect(message.attributes('data-variant')).toBe('critical')
+    expect(message.text()).toBe(error.message)
+    expect(errorHandler).not.toHaveBeenCalled()
+    expect(button('发布应用').attributes('data-loading')).toBe('false')
+    expect(button('发布应用').element.disabled).toBe(false)
     expect(push).not.toHaveBeenCalled()
     vi.mocked(verifyConnectApplication).mockResolvedValueOnce(grant())
     await button('验证').trigger('click')
     vi.mocked(applicationCreateConnect).mockResolvedValue({ appUrl: url })
     await button('发布应用').trigger('click')
+    expect(wrapper.find('.submit-actions [role="alert"]').exists()).toBe(false)
     await flushPromises()
     expect(push).toHaveBeenCalledWith({
       path: '/application/create/success',
-      query: { appUrl: url },
+      query: { method: 'connect', appUrl: url },
     })
   })
 
@@ -156,7 +187,7 @@ describe('关联网站归属验证', () => {
     expect(applicationCreateConnect).toHaveBeenCalledWith(
       expect.objectContaining({ appUrl: newUrl }),
     )
-    expect(wrapper.text()).not.toContain('网站归属未验证成功')
+    expect(wrapper.get('.submit-actions [role="alert"]').text()).toBe('网站归属未验证成功')
     expect(wrapper.text()).toContain(successText(url, verification.expiresAt))
     expect(push).not.toHaveBeenCalled()
   })

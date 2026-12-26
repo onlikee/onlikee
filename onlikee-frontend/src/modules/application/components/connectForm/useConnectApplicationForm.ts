@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 
 import type { ConnectApplicationRequest } from '@/modules/application/api/create-connect'
+import { getWebsiteUrlError } from '@/modules/application/utils/url-utils'
 
 export function useConnectApplicationForm() {
   const appName = ref('')
@@ -9,9 +10,6 @@ export function useConnectApplicationForm() {
   const appDescription = ref('')
 
   const submitAttempted = ref(false)
-  const touchedAppName = ref(false)
-  const touchedAppUrl = ref(false)
-  const touchedAppDescription = ref(false)
 
   const appNameError = computed(() => {
     if (!appName.value.trim()) {
@@ -25,13 +23,7 @@ export function useConnectApplicationForm() {
     return ''
   })
 
-  const appUrlError = computed(() => {
-    if (!appUrl.value.trim()) {
-      return '请输入网站地址。'
-    }
-
-    return ''
-  })
+  const appUrlError = computed(() => getWebsiteUrlError(appUrl.value))
 
   const appDescriptionError = computed(() => {
     if (!appDescription.value.trim()) {
@@ -46,15 +38,15 @@ export function useConnectApplicationForm() {
   })
 
   const displayedAppNameError = computed(() => {
-    return submitAttempted.value || touchedAppName.value ? appNameError.value : ''
+    return submitAttempted.value ? appNameError.value : ''
   })
 
   const displayedAppUrlError = computed(() => {
-    return submitAttempted.value || touchedAppUrl.value ? appUrlError.value : ''
+    return submitAttempted.value ? appUrlError.value : ''
   })
 
   const displayedAppDescriptionError = computed(() => {
-    return submitAttempted.value || touchedAppDescription.value ? appDescriptionError.value : ''
+    return submitAttempted.value ? appDescriptionError.value : ''
   })
 
   const isFormValid = computed(() => {
@@ -62,12 +54,10 @@ export function useConnectApplicationForm() {
   })
 
   function setAppName(value: string) {
-    touchedAppName.value = true
     appName.value = value
   }
 
   function setAppUrl(value: string) {
-    touchedAppUrl.value = true
     appUrl.value = value
   }
 
@@ -76,11 +66,10 @@ export function useConnectApplicationForm() {
   }
 
   function setAppDescription(value: string) {
-    touchedAppDescription.value = true
     appDescription.value = value
   }
 
-  function buildRequest(): ConnectApplicationRequest {
+  async function buildRequest(): Promise<ConnectApplicationRequest> {
     return {
       appName: appName.value,
       appUrl: appUrl.value,
@@ -99,6 +88,7 @@ export function useConnectApplicationForm() {
     appUrl,
     visibility,
     appDescription,
+    appUrlError,
     displayedAppNameError,
     displayedAppUrlError,
     displayedAppDescriptionError,

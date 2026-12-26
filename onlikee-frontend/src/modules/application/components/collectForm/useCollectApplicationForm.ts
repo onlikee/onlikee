@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 
 import type { CollectApplicationRequest } from '@/modules/application/api/create-collect'
+import { getWebsiteUrlError } from '@/modules/application/utils/url-utils'
 
 export function useCollectApplicationForm() {
   const collectName = ref('')
@@ -9,9 +10,6 @@ export function useCollectApplicationForm() {
   const collectDescription = ref('')
 
   const submitAttempted = ref(false)
-  const touchedCollectName = ref(false)
-  const touchedCollectUrl = ref(false)
-  const touchedCollectDescription = ref(false)
 
   const collectNameError = computed(() => {
     if (!collectName.value.trim()) {
@@ -25,13 +23,7 @@ export function useCollectApplicationForm() {
     return ''
   })
 
-  const collectUrlError = computed(() => {
-    if (!collectUrl.value.trim()) {
-      return '请输入网站地址。'
-    }
-
-    return ''
-  })
+  const collectUrlError = computed(() => getWebsiteUrlError(collectUrl.value))
 
   const collectDescriptionError = computed(() => {
     if (!collectDescription.value.trim()) {
@@ -46,17 +38,15 @@ export function useCollectApplicationForm() {
   })
 
   const displayedCollectNameError = computed(() => {
-    return submitAttempted.value || touchedCollectName.value ? collectNameError.value : ''
+    return submitAttempted.value ? collectNameError.value : ''
   })
 
   const displayedCollectUrlError = computed(() => {
-    return submitAttempted.value || touchedCollectUrl.value ? collectUrlError.value : ''
+    return submitAttempted.value ? collectUrlError.value : ''
   })
 
   const displayedCollectDescriptionError = computed(() => {
-    return submitAttempted.value || touchedCollectDescription.value
-      ? collectDescriptionError.value
-      : ''
+    return submitAttempted.value ? collectDescriptionError.value : ''
   })
 
   const isFormValid = computed(() => {
@@ -64,12 +54,10 @@ export function useCollectApplicationForm() {
   })
 
   function setCollectName(value: string) {
-    touchedCollectName.value = true
     collectName.value = value
   }
 
   function setCollectUrl(value: string) {
-    touchedCollectUrl.value = true
     collectUrl.value = value
   }
 
@@ -78,11 +66,10 @@ export function useCollectApplicationForm() {
   }
 
   function setCollectDescription(value: string) {
-    touchedCollectDescription.value = true
     collectDescription.value = value
   }
 
-  function buildRequest(): CollectApplicationRequest {
+  async function buildRequest(): Promise<CollectApplicationRequest> {
     return {
       appName: collectName.value,
       appUrl: collectUrl.value,

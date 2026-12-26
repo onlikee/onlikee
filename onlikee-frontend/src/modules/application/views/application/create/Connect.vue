@@ -8,58 +8,64 @@
       <span class="page-description"> 填写网站信息并验证归属后发布。 </span>
     </div>
 
-    <Timeline clip-sidebar>
-      <Timeline.Item>
-        <Timeline.Badge>1</Timeline.Badge>
-        <Timeline.Body>
-          <div class="creatForm-heading">填写网站与基本信息</div>
-          <FirstStep
-            :app-name="appName"
-            :app-url="appUrl"
-            :visibility="visibility"
-            :app-description="appDescription"
-            :app-name-error="displayedAppNameError"
-            :app-url-error="displayedAppUrlError"
-            :app-description-error="displayedAppDescriptionError"
-            @update:app-name="setAppName"
-            @update:app-url="setAppUrl"
-            @update:visibility="setVisibility"
-            @update:app-description="setAppDescription"
-          />
-        </Timeline.Body>
-      </Timeline.Item>
-      <Timeline.Item>
-        <Timeline.Badge>2</Timeline.Badge>
-        <Timeline.Body>
-          <div class="creatForm-heading">验证</div>
-          <SecondStep
-            :status="verificationStatus"
-            :app-url="appUrl"
-            :verified-app-url="verifiedAppUrl"
-            :verification-expires-at="verificationExpiresAt"
-            :nickname="nickname"
-            :disabled="!appUrl.trim() || !nickname || isSubmitting"
-            :loading="isVerifying"
-            @verify="verifyWebsite"
-          />
-        </Timeline.Body>
-      </Timeline.Item>
-    </Timeline>
-    <div class="submit-actions">
-      <Button
-        :leading-visual="RocketIcon"
-        variant="primary"
-        :loading="isSubmitting"
-        @click="submit"
-      >
-        发布应用
-      </Button>
-    </div>
+    <form ref="formRef" novalidate @submit.prevent="submit">
+      <Timeline clip-sidebar>
+        <Timeline.Item>
+          <Timeline.Badge>1</Timeline.Badge>
+          <Timeline.Body>
+            <div class="creatForm-heading">填写网站与基本信息</div>
+            <FirstStep
+              :app-name="appName"
+              :app-url="appUrl"
+              :visibility="visibility"
+              :app-description="appDescription"
+              :app-name-error="displayedAppNameError"
+              :app-url-error="displayedAppUrlError"
+              :app-description-error="displayedAppDescriptionError"
+              @update:app-name="setAppName"
+              @update:app-url="setAppUrl"
+              @update:visibility="setVisibility"
+              @update:app-description="setAppDescription"
+            />
+          </Timeline.Body>
+        </Timeline.Item>
+        <Timeline.Item>
+          <Timeline.Badge>2</Timeline.Badge>
+          <Timeline.Body>
+            <div class="creatForm-heading">验证</div>
+            <SecondStep
+              :status="verificationStatus"
+              :app-url="appUrl"
+              :verified-app-url="verifiedAppUrl"
+              :verification-expires-at="verificationExpiresAt"
+              :nickname="nickname"
+              :disabled="Boolean(appUrlError) || !nickname || isSubmitting"
+              :loading="isVerifying"
+              @verify="verifyWebsite"
+            />
+          </Timeline.Body>
+        </Timeline.Item>
+      </Timeline>
+      <div class="submit-actions">
+        <Button
+          type="submit"
+          :leading-visual="RocketIcon"
+          variant="primary"
+          :loading="isSubmitting"
+          :disabled="isSubmitting"
+        >
+          发布应用
+        </Button>
+        <InlineMessage v-if="submitError" variant="critical" role="alert">
+          {{ submitError }}
+        </InlineMessage>
+      </div>
+    </form>
   </Container>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import { useUserStore } from '@/stores/user'
 import SecondStep, {
   type VerificationStatus,
@@ -67,6 +73,7 @@ import SecondStep, {
 import { useRouter } from 'vue-router'
 import { Container } from '@/components/primer-vue/Container'
 import { Button } from '@/components/primer-vue/Button'
+import { InlineMessage } from '@/components/primer-vue/InlineMessage'
 import { Timeline } from '@/components/primer-vue/Timeline'
 import {
   applicationCreateConnect,
@@ -77,12 +84,14 @@ import { useConnectApplicationForm } from '@/modules/application/components/conn
 import RocketIcon from '@onlikee/octicons-vue/icons/rocket'
 
 const router = useRouter()
+const formRef = ref<HTMLFormElement | null>(null)
 
 const {
   appName,
   appUrl,
   visibility,
   appDescription,
+  appUrlError,
   displayedAppNameError,
   displayedAppUrlError,
   displayedAppDescriptionError,
@@ -95,6 +104,7 @@ const {
 } = useConnectApplicationForm()
 
 const isSubmitting = ref(false)
+const submitError = ref('')
 
 const nickname = useUserStore().userInfo?.nickname ?? ''
 const isVerifying = ref(false)
@@ -123,19 +133,26 @@ async function submit() {
     return
   }
 
+  submitError.value = ''
   if (!prepareSubmit()) {
+    await nextTick()
+    formRef.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
     return
   }
 
   isSubmitting.value = true
   try {
-    const response = await applicationCreateConnect(buildRequest())
+    const request = await buildRequest()
+    const response = await applicationCreateConnect(request)
     await router.push({
       path: '/application/create/success',
       query: {
+        method: 'connect',
         appUrl: response.appUrl,
       },
     })
+  } catch (error) {
+    submitError.value = error instanceof Error ? error.message : '发布失败，请重试。'
   } finally {
     isSubmitting.value = false
   }
@@ -203,8 +220,9 @@ async function submit() {
 
 .submit-actions {
   display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   gap: 8px;
-  justify-content: flex-end;
   margin-top: 1.5rem;
 }
 

@@ -3,12 +3,14 @@
     <div class="step-panel" :class="{ 'step-panel--invalid': invalid }">
       <HtmlMonacoEditor
         v-if="selectedFramework === 'HTML'"
+        ref="control"
         :model-value="htmlSource"
         @update:model-value="updateHtmlSource"
       />
 
       <Upload
         v-else
+        ref="control"
         height="160px"
         :model-value="files"
         directory
@@ -25,6 +27,7 @@
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue'
 import { HtmlMonacoEditor } from '@/components/monaco-editor'
 import { Stack } from '@/components/primer-vue/Stack'
 import { Upload } from '@/components/primer-vue/Upload'
@@ -48,6 +51,9 @@ const emit = defineEmits<{
   'update:files': [value: UploadFile[]]
   'update:html-source': [value: string]
 }>()
+
+const control = ref<{ focus(): void } | null>(null)
+defineExpose({ focus: () => control.value?.focus() })
 
 function updateFiles(value: UploadFile[]) {
   emit('update:files', value)

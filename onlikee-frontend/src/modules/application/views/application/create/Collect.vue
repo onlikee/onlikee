@@ -8,45 +8,52 @@
       <span class="page-description"> 收录优质站点到应用广场 </span>
     </div>
 
-    <Timeline clip-sidebar>
-      <Timeline.Item>
-        <Timeline.Badge>1</Timeline.Badge>
-        <Timeline.Body>
-          <div class="creatForm-heading">填写网站与基本信息</div>
-          <FirstStep
-            :collect-name="collectName"
-            :collect-url="collectUrl"
-            :collect-visibility="collectVisibility"
-            :collect-description="collectDescription"
-            :collect-name-error="displayedCollectNameError"
-            :collect-url-error="displayedCollectUrlError"
-            :collect-description-error="displayedCollectDescriptionError"
-            @update:collect-name="setCollectName"
-            @update:collect-url="setCollectUrl"
-            @update:collect-visibility="setCollectVisibility"
-            @update:collect-description="setCollectDescription"
-          />
-        </Timeline.Body>
-      </Timeline.Item>
-    </Timeline>
-    <div class="submit-actions">
-      <Button
-        :leading-visual="RocketIcon"
-        variant="primary"
-        :loading="isSubmitting"
-        @click="submit"
-      >
-        发布应用
-      </Button>
-    </div>
+    <form ref="formRef" novalidate @submit.prevent="submit">
+      <Timeline clip-sidebar>
+        <Timeline.Item>
+          <Timeline.Badge>1</Timeline.Badge>
+          <Timeline.Body>
+            <div class="creatForm-heading">填写网站与基本信息</div>
+            <FirstStep
+              :collect-name="collectName"
+              :collect-url="collectUrl"
+              :collect-visibility="collectVisibility"
+              :collect-description="collectDescription"
+              :collect-name-error="displayedCollectNameError"
+              :collect-url-error="displayedCollectUrlError"
+              :collect-description-error="displayedCollectDescriptionError"
+              @update:collect-name="setCollectName"
+              @update:collect-url="setCollectUrl"
+              @update:collect-visibility="setCollectVisibility"
+              @update:collect-description="setCollectDescription"
+            />
+          </Timeline.Body>
+        </Timeline.Item>
+      </Timeline>
+      <div class="submit-actions">
+        <Button
+          type="submit"
+          :leading-visual="RocketIcon"
+          variant="primary"
+          :loading="isSubmitting"
+          :disabled="isSubmitting"
+        >
+          发布应用
+        </Button>
+        <InlineMessage v-if="submitError" variant="critical" role="alert">
+          {{ submitError }}
+        </InlineMessage>
+      </div>
+    </form>
   </Container>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Container } from '@/components/primer-vue/Container'
 import { Button } from '@/components/primer-vue/Button'
+import { InlineMessage } from '@/components/primer-vue/InlineMessage'
 import { Timeline } from '@/components/primer-vue/Timeline'
 import { applicationCreateCollect } from '@/modules/application/api/create-collect'
 import FirstStep from '@/modules/application/components/collectForm/FirstStep.vue'
@@ -54,6 +61,7 @@ import { useCollectApplicationForm } from '@/modules/application/components/coll
 import RocketIcon from '@onlikee/octicons-vue/icons/rocket'
 
 const router = useRouter()
+const formRef = ref<HTMLFormElement | null>(null)
 
 const {
   collectName,
@@ -72,19 +80,24 @@ const {
 } = useCollectApplicationForm()
 
 const isSubmitting = ref(false)
+const submitError = ref('')
 
 async function submit() {
   if (isSubmitting.value) {
     return
   }
 
+  submitError.value = ''
   if (!prepareSubmit()) {
+    await nextTick()
+    formRef.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
     return
   }
 
   isSubmitting.value = true
   try {
-    const response = await applicationCreateCollect(buildRequest())
+    const request = await buildRequest()
+    const response = await applicationCreateCollect(request)
     await router.push({
       path: '/application/create/success',
       query: {
@@ -92,6 +105,8 @@ async function submit() {
         appUrl: response.appUrl,
       },
     })
+  } catch (error) {
+    submitError.value = error instanceof Error ? error.message : '发布失败，请重试。'
   } finally {
     isSubmitting.value = false
   }
@@ -159,8 +174,9 @@ async function submit() {
 
 .submit-actions {
   display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   gap: 8px;
-  justify-content: flex-end;
   margin-top: 1.5rem;
 }
 

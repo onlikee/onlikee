@@ -17,9 +17,6 @@ export function useCreateApplicationForm() {
   const submitAttempted = ref(false)
   const touchedFile = ref(false)
   const touchedHtmlSource = ref(false)
-  const touchedAppName = ref(false)
-  const touchedAppSubDomain = ref(false)
-  const touchedAppDescription = ref(false)
 
   const uploadError = computed(() => {
     if (selectedFramework.value === 'HTML') {
@@ -88,15 +85,15 @@ export function useCreateApplicationForm() {
   })
 
   const displayedAppNameError = computed(() => {
-    return submitAttempted.value || touchedAppName.value ? appNameError.value : ''
+    return submitAttempted.value ? appNameError.value : ''
   })
 
   const displayedAppSubDomainError = computed(() => {
-    return submitAttempted.value || touchedAppSubDomain.value ? appSubDomainError.value : ''
+    return submitAttempted.value ? appSubDomainError.value : ''
   })
 
   const displayedAppDescriptionError = computed(() => {
-    return submitAttempted.value || touchedAppDescription.value ? appDescriptionError.value : ''
+    return submitAttempted.value ? appDescriptionError.value : ''
   })
 
   const showUploadError = computed(() => {
@@ -144,12 +141,10 @@ export function useCreateApplicationForm() {
   }
 
   function setAppName(value: string) {
-    touchedAppName.value = true
     appName.value = value
   }
 
   function setAppSubDomain(value: string) {
-    touchedAppSubDomain.value = true
     appSubDomain.value = value
   }
 
@@ -158,7 +153,6 @@ export function useCreateApplicationForm() {
   }
 
   function setAppDescription(value: string) {
-    touchedAppDescription.value = true
     appDescription.value = value
   }
 
